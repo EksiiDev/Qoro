@@ -19,7 +19,8 @@ targets:
       - path: Sources
       - path: Generated
     dependencies:
-      - xcframework: QoroCore.xcframework
+      - framework: QoroCore.xcframework
+        embed: false
       - sdk: AVFoundation.framework
       - sdk: AudioToolbox.framework
       - sdk: CoreAudio.framework
