@@ -192,7 +192,9 @@ fun AudioSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = !batteryOk) {
-                        BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context)
+                        context.startActivity(
+                            BatteryOptimizationHelper.requestIgnoreBatteryOptimizationsIntent(context),
+                        )
                     }
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
