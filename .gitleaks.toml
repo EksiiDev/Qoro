@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude untracked third-party scanner/design checkouts and Rust build artifacts"
+paths = [
+  '''^tools/''',
+  '''^target/''',
+  '''^\.git/''',
+]

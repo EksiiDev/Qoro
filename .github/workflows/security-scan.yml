@@ -1,0 +1,68 @@
+name: Qoro Multi-Layer Security Scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Trivy vulnerability, misconfig & secret scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,misconfig,secret'
+          skip-dirs: 'tools,target,.git'
+          severity: 'MEDIUM,HIGH,CRITICAL'
+          exit-code: '1'
+
+      - name: Gitleaks full history secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@cargo-audit
+
+      - name: RustSec cargo-audit dependency CVE check
+        run: cargo audit
+
+      - name: Setup Python for SAST scanners
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Semgrep SAST across Rust, Kotlin, Swift & Dockerfile
+        run: |
+          pip install --no-cache-dir semgrep
+          semgrep scan \
+            --config p/default \
+            --config p/rust \
+            --config p/kotlin \
+            --config p/swift \
+            --config p/dockerfile \
+            --error \
+            --severity ERROR \
+            crates android ios deploy
+
+      - name: Run MobSF static mobile scan (mobsfscan)
+        run: |
+          pip install --no-cache-dir mobsfscan
+          mobsfscan android ios

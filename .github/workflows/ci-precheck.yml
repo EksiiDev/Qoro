@@ -1,0 +1,70 @@
+name: Qoro Cheap Linux Precheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust-and-config-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Rust unit & integration tests
+        run: cargo test --workspace
+
+      - name: Validate YAML & iOS project spec
+        run: |
+          python3 - <<'PY'
+          import pathlib, yaml
+          for p in [
+              '.github/workflows/ci-precheck.yml',
+              '.github/workflows/build-mobile.yml',
+              'ios/project.yml',
+          ]:
+              path = pathlib.Path(p)
+              if path.exists():
+                  yaml.safe_load(path.read_text(encoding='utf-8'))
+                  print(f'Valid YAML: {p}')
+          PY
+
+      - name: Detect iOS Swift changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            ios:
+              - 'ios/**'
+
+      - name: Setup Swift on Linux for cheap syntax check
+        if: steps.filter.outputs.ios == 'true'
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: '6.0'
+
+      - name: Syntax-check Swift sources without macOS quota
+        if: steps.filter.outputs.ios == 'true'
+        run: |
+          shopt -s globstar nullglob
+          swift_files=(ios/Sources/**/*.swift)
+          if [ ${#swift_files[@]} -gt 0 ]; then
+            swiftc -parse "${swift_files[@]}"
+            echo "Parsed ${#swift_files[@]} Swift files cleanly."
+          fi

@@ -1,0 +1,38 @@
+# CRITICAL: Disable HTTP/3 (QUIC) so Caddy ONLY binds 443/tcp and leaves 443/udp free for qoro-server.
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$QORO_DOMAIN} {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+        -Server
+    }
+
+    # Control WebSocket & health endpoint
+    handle /ws {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    handle /health {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    # Private secret-token endpoint for SideStore (apps.json & Qoro.ipa)
+    handle_path /{$QORO_SIDESTORE_TOKEN}/* {
+        root * /var/www/qoro-sidestore
+        file_server
+    }
+
+    # Hide everything else
+    handle {
+        respond 404
+    }
+}

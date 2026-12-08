@@ -1,0 +1,204 @@
+name: Build Mobile Apps (APK & Unsigned IPA)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'App version string (e.g. 0.1.0)'
+        required: false
+        default: '0.1.0-dev'
+      target:
+        description: 'Target platform to build'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@cargo-ndk
+
+      - name: Build Rust core for Android arm64-v8a
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release -p qoro-core
+
+      - name: Build host qoro-core and generate UniFFI Kotlin bindings
+        run: |
+          cargo build --release -p qoro-core
+          cargo run -p qoro-core --features bindgen --bin uniffi-bindgen generate \
+            --library target/release/libqoro_core.so \
+            --language kotlin \
+            --out-dir android/app/src/main/java
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          gradle assembleRelease
+          SRC_APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          mv "$SRC_APK" app/build/outputs/apk/release/Qoro-android.apk
+
+      - name: Upload Android APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: qoro-android-apk
+          path: android/app/build/outputs/apk/release/Qoro-android.apk
+
+  build-ios:
+    if: github.event_name == 'push' || inputs.target == 'all' || inputs.target == 'ios'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build Rust core for iOS arm64 & host bindgen
+        run: |
+          cargo build --release --target aarch64-apple-ios -p qoro-core
+          cargo build --release -p qoro-core
+
+      - name: Generate UniFFI Swift bindings and XCFramework
+        run: |
+          rm -rf ios/Generated ios/GeneratedHeaders ios/QoroCore.xcframework
+          mkdir -p ios/Generated ios/GeneratedHeaders
+          cargo run -p qoro-core --features bindgen --bin uniffi-bindgen generate \
+            --library target/release/libqoro_core.dylib \
+            --language swift \
+            --out-dir ios/Generated
+          cp crates/qoro-core/include/qoro_audio.h ios/GeneratedHeaders/
+          cp ios/Generated/*.h ios/GeneratedHeaders/
+          cat > ios/GeneratedHeaders/module.modulemap <<'EOF'
+          module qoro_coreFFI {
+              header "qoro_coreFFI.h"
+              header "qoro_audio.h"
+              export *
+          }
+          EOF
+          xcodebuild -create-xcframework \
+            -library target/aarch64-apple-ios/release/libqoro_core.a \
+            -headers ios/GeneratedHeaders \
+            -output ios/QoroCore.xcframework
+
+      - name: Generate Xcode project and archive unsigned app
+        working-directory: ios
+        run: |
+          xcodegen generate
+          xcodebuild archive \
+            -project Qoro.xcodeproj \
+            -scheme Qoro \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Qoro.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA and SideStore apps.json
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p ios/build/Payload ios/build/out
+          cp -R ios/build/Qoro.xcarchive/Products/Applications/Qoro.app ios/build/Payload/
+          (cd ios/build && zip -qry out/Qoro.ipa Payload)
+          IPA_SIZE=$(stat -f%z ios/build/out/Qoro.ipa)
+          APP_VER="$REF_NAME"
+          if [[ "$APP_VER" == v* ]]; then APP_VER="${APP_VER#v}"; else APP_VER="$INPUT_VERSION"; fi
+          TODAY=$(date -u +%Y-%m-%d)
+          cat > ios/build/out/apps.json <<EOF
+          {
+            "name": "Qoro Private Source",
+            "identifier": "com.qoro.voice.source",
+            "subtitle": "Ultra-lightweight gaming voice chat",
+            "apps": [
+              {
+                "name": "Qoro",
+                "bundleIdentifier": "com.qoro.voice",
+                "developerName": "Qoro",
+                "subtitle": "Gecikmesiz ve isinmasiz oyun sesi",
+                "localizedDescription": "Ultra-hafif mobil oyun ses programi.",
+                "versions": [
+                  {
+                    "version": "${APP_VER}",
+                    "date": "${TODAY}",
+                    "localizedDescription": "Otomatik GitHub Actions surumu.",
+                    "downloadURL": "https://YOUR_DOMAIN/YOUR_SIDESTORE_TOKEN/Qoro.ipa",
+                    "size": ${IPA_SIZE},
+                    "minOSVersion": "16.0"
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+
+      - name: Upload unsigned Qoro.ipa and apps.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: qoro-ios-unsigned-ipa
+          path: |
+            ios/build/out/Qoro.ipa
+            ios/build/out/apps.json
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Publish Public GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/qoro-android-apk/Qoro-android.apk
+            artifacts/qoro-ios-unsigned-ipa/Qoro.ipa
+            artifacts/qoro-ios-unsigned-ipa/apps.json
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

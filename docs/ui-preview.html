@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Qoro — Warm Dusk Pastel Tasarım Önizlemesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Official Catppuccin Mocha — Warm Dusk Pastel Tokens */
+      --page-bg: #0c0c14;
+      --canvas: #11111b;
+      --surface-group: #181825;
+      --surface-control: #1e1e2e;
+      --surface-active: #2a2b3d;
+      --divider: #27283a;
+
+      --text-primary: #cdd6f4;
+      --text-secondary: #a6adc8;
+      --text-muted: #9399b2;
+
+      --accent-lavender: #b4befe;
+      --accent-lavender-soft: #24263b;
+
+      --voice-sage: #a6e3a1;
+      --voice-sage-soft: #1d2b27;
+
+      --route-teal: #94e2d5;
+
+      --warn-peach: #fab387;
+      --warn-peach-soft: #2b2220;
+
+      --danger-rose: #f38ba8;
+      --danger-rose-soft: #2b1e27;
+
+      --avatar-1-bg: #28273e;
+      --avatar-1-ink: #b4befe;
+      --avatar-2-bg: #1e2d2b;
+      --avatar-2-ink: #94e2d5;
+      --avatar-3-bg: #30242e;
+      --avatar-3-ink: #f5c2e7;
+
+      --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius-device: 38px;
+      --radius-group: 16px;
+      --radius-btn: 14px;
+      --radius-seg: 12px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--accent-lavender-soft);
+      color: var(--text-primary);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--page-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent-lavender);
+      outline-offset: 2px;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .icon-sm {
+      width: 15px;
+      height: 15px;
+    }
+
+    .icon-lg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Top Workspace Bar */
+    .studio-header {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 36px 28px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .studio-title-wrap {
+      max-width: 640px;
+    }
+
+    .studio-heading {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-lavender);
+      display: inline-block;
+    }
+
+    .studio-lead {
+      margin: 8px 0 0;
+      font-size: 15px;
+      color: var(--text-secondary);
+      max-width: 62ch;
+    }
+
+    /* Palette Strip */
+    .swatch-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .swatch-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Screen Gallery */
+    .gallery-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 8px 28px 56px;
+    }
+
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(332px, 1fr));
+      gap: 32px;
+      align-items: start;
+    }
+
+    .screen-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .screen-caption {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Phone Shell — crisp hardware edge (no blurred drop-shadow) */
+    .phone-frame {
+      width: 100%;
+      max-width: 364px;
+      min-height: 700px;
+      background: var(--canvas);
+      border-radius: var(--radius-device);
+      border: 2px solid var(--divider);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .status-bar {
+      height: 36px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+    }
+
+    .phone-body {
+      flex: 1;
+      padding: 14px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Shared Native Primitives */
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .wordmark-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .wordmark-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-lavender);
+    }
+
+    .device-line {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .icon-action {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .icon-action:hover {
+      background: var(--surface-group);
+      color: var(--text-primary);
+    }
+
+    .icon-action.copied {
+      color: var(--voice-sage);
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px;
+      border-radius: var(--radius-seg);
+      background: var(--surface-group);
+    }
+
+    .seg-btn {
+      height: 38px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+
+    .seg-btn.active {
+      background: var(--surface-active);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Grouped Inset Lists (Impeccable distill.md — flat tonal surfaces with hairline dividers) */
+    .group-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      background: var(--surface-group);
+      border-radius: var(--radius-group);
+      overflow: hidden;
+    }
+
+    .group-item + .group-item {
+      border-top: 1px solid var(--divider);
+    }
+
+    .section-heading {
+      margin: 4px 0 -8px 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* Grouped Form Rows */
+    .field-row {
+      padding: 11px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .field-input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 2px 0;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .field-input.mono {
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+    }
+
+    .inline-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-lavender);
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .inline-link-btn:hover {
+      background: var(--accent-lavender-soft);
+    }
+
+    /* Primary Lavender CTA */
+    .primary-cta {
+      width: 100%;
+      height: 50px;
+      border-radius: var(--radius-btn);
+      background: var(--accent-lavender);
+      color: var(--canvas);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    .primary-cta:hover {
+      opacity: 0.94;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.99);
+    }
+
+    .quiet-footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Room Telemetry — Single Calm Inline Subtitle (NO box, NO pill) */
+    .room-code {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .telemetry-line {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--voice-sage);
+      flex-shrink: 0;
+    }
+
+    .status-dot.peach {
+      background: var(--warn-peach);
+    }
+
+    /* Route Switcher Row */
+    .route-btn {
+      width: 100%;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: background 150ms var(--ease-out);
+    }
+
+    .route-btn:hover {
+      background: var(--surface-control);
+    }
+
+    .circle-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-control);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--route-teal);
+      flex-shrink: 0;
+    }
+
+    .circle-icon.warn {
+      background: var(--warn-peach-soft);
+      color: var(--warn-peach);
+    }
+
+    .circle-icon.selected {
+      color: var(--accent-lavender);
+    }
+
+    .circle-icon.disabled {
+      color: var(--text-muted);
+    }
+
+    .row-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-title.muted {
+      color: var(--text-muted);
+    }
+
+    .row-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-sub.warn {
+      color: var(--warn-peach);
+    }
+
+    .row-sub.sage {
+      color: var(--voice-sage);
+    }
+
+    .row-sub.rose {
+      color: var(--danger-rose);
+    }
+
+    .rec-inline {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent-lavender);
+      flex-shrink: 0;
+    }
+
+    /* Participant Rows — Zero Oval "KONUŞUYOR" Pills */
+    .peer-item {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .peer-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 2px solid transparent;
+    }
+
+    .avatar-ring.speaking {
+      border-color: var(--voice-sage);
+    }
+
+    .avatar-fill {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .avatar-1 { background: var(--avatar-1-bg); color: var(--avatar-1-ink); }
+    .avatar-2 { background: var(--avatar-2-bg); color: var(--avatar-2-ink); }
+    .avatar-3 { background: var(--avatar-3-bg); color: var(--avatar-3-ink); }
+    .avatar-muted { background: var(--surface-control); color: var(--text-muted); }
+
+    .self-note {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    /* 3-bar Minimal Acoustic Wave Glyph */
+    .wave-glyph {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 14px;
+    }
+
+    .wave-bar {
+      width: 2.5px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--text-muted);
+      opacity: 0.35;
+    }
+
+    .wave-glyph.active .wave-bar {
+      background: var(--voice-sage);
+      opacity: 1;
+    }
+
+    .wave-glyph.active .wave-bar:nth-child(1) { height: 7px; }
+    .wave-glyph.active .wave-bar:nth-child(2) { height: 13px; }
+    .wave-glyph.active .wave-bar:nth-child(3) { height: 9px; }
+
+    /* Slim Pastel Range Slider */
+    .peer-slider-wrap {
+      padding-left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"].pastel-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-control);
+      outline: none;
+      accent-color: var(--accent-lavender);
+    }
+
+    input[type="range"].pastel-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-lavender);
+      cursor: pointer;
+    }
+
+    .vol-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Minimalist Bottom Ergonomic Control Dock */
+    .room-dock {
+      border-top: 1px solid var(--divider);
+      padding: 12px 18px 18px;
+      background: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .vad-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--surface-control);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .vad-track.tall {
+      height: 5px;
+    }
+
+    .vad-fill {
+      height: 100%;
+      width: 62%;
+      border-radius: 99px;
+      background: var(--voice-sage);
+      transition: width 140ms var(--ease-out), background 140ms var(--ease-out);
+    }
+
+    .vad-fill.muted {
+      width: 8%;
+      background: var(--danger-rose);
+      opacity: 0.45;
+    }
+
+    .vad-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 38%;
+      width: 2px;
+      background: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dock-circle {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 140ms var(--ease-out), background 150ms var(--ease-out);
+    }
+
+    .dock-circle:active {
+      transform: scale(0.95);
+    }
+
+    .dock-circle.neutral {
+      background: var(--surface-group);
+      color: var(--route-teal);
+    }
+
+    .dock-circle.leave {
+      background: var(--danger-rose-soft);
+      color: var(--danger-rose);
+    }
+
+    .dock-primary {
+      flex: 1;
+      height: 50px;
+      border-radius: 25px;
+      background: var(--surface-active);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 150ms var(--ease-out), color 150ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+
+    .dock-primary:active {
+      transform: scale(0.98);
+    }
+
+    .dock-primary.muted {
+      background: var(--danger-rose-soft);
+      color: var(--danger-rose);
+    }
+
+    .dock-primary.ptt-active {
+      background: var(--voice-sage);
+      color: var(--canvas);
+    }
+
+    .dock-primary .mic-tint {
+      color: var(--voice-sage);
+    }
+
+    .dock-primary.muted .mic-tint {
+      color: var(--danger-rose);
+    }
+
+    .dock-primary.ptt-active .mic-tint {
+      color: var(--canvas);
+    }
+
+    /* Floating Overlay Pill Preview */
+    .floating-pill {
+      position: absolute;
+      right: 14px;
+      bottom: 112px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(24, 24, 37, 0.9);
+      border: 1px solid var(--voice-sage);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 24px rgba(5, 5, 12, 0.45);
+    }
+
+    .floating-pill.muted {
+      border-color: var(--danger-rose);
+      color: var(--danger-rose);
+    }
+
+    .floating-pill.hidden {
+      display: none;
+    }
+
+    /* Profile Picker Rows */
+    .profile-row {
+      width: 100%;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: background 150ms var(--ease-out);
+    }
+
+    .profile-row:hover:not(:disabled) {
+      background: var(--surface-control);
+    }
+
+    .profile-row.selected {
+      background: var(--accent-lavender-soft);
+    }
+
+    .profile-row:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    .profile-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+
+    .profile-sub.warn {
+      color: var(--warn-peach);
+    }
+
+    .check-tint {
+      color: var(--accent-lavender);
+      flex-shrink: 0;
+    }
+
+    /* Inline Calm Notice */
+    .notice-bar {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--warn-peach-soft);
+      color: var(--warn-peach);
+      font-size: 13px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .notice-bar.hidden {
+      display: none;
+    }
+
+    /* Settings Controls */
+    .settings-block {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-toggle-row {
+      width: 100%;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .switch-track {
+      width: 44px;
+      height: 26px;
+      border-radius: 99px;
+      background: var(--surface-control);
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background 160ms var(--ease-out);
+    }
+
+    .switch-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 160ms var(--ease-out), background 160ms var(--ease-out);
+    }
+
+    .switch-track.on {
+      background: var(--accent-lavender);
+    }
+
+    .switch-track.on .switch-thumb {
+      transform: translateX(18px);
+      background: var(--canvas);
+    }
+
+    .meter-readout {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .meter-readout .active-db {
+      color: var(--voice-sage);
+    }
+
+    .hidden-row {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="studio-title-wrap">
+      <h1 class="studio-heading">qoro <span class="brand-dot" aria-hidden="true"></span></h1>
+      <p class="studio-lead">
+        Catppuccin Mocha pastel paleti ve Impeccable native arayüz kurallarıyla yeniden tasarlandı: neon renkler, kart-içinde-kart çerçeveleri ve oval durum rozetleri kaldırıldı.
+      </p>
+    </div>
+
+    <div class="swatch-strip" aria-label="Pastel renk paleti">
+      <div class="swatch-item">
+        <span class="swatch-dot" style="background: var(--canvas); border: 1px solid var(--divider);"></span>
+        <span>Crust</span><span class="swatch-hex">#11111B</span>
+      </div>
+      <div class="swatch-item">
+        <span class="swatch-dot" style="background: var(--accent-lavender);"></span>
+        <span>Lavender</span><span class="swatch-hex">#B4BEFE</span>
+      </div>
+      <div class="swatch-item">
+        <span class="swatch-dot" style="background: var(--voice-sage);"></span>
+        <span>Sage</span><span class="swatch-hex">#A6E3A1</span>
+      </div>
+      <div class="swatch-item">
+        <span class="swatch-dot" style="background: var(--warn-peach);"></span>
+        <span>Peach</span><span class="swatch-hex">#FAB387</span>
+      </div>
+      <div class="swatch-item">
+        <span class="swatch-dot" style="background: var(--danger-rose);"></span>
+        <span>Rose</span><span class="swatch-hex">#F38BA8</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="gallery-shell">
+    <div class="screen-grid">
+
+      <!-- 1. CONNECT SCREEN -->
+      <section class="screen-column" aria-label="Bağlantı ekranı">
+        <p class="screen-caption">1 · Bağlantı</p>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>21:40</span>
+            <div class="status-right"><span>5G</span><span>88%</span></div>
+          </div>
+
+          <div class="phone-body">
+            <div class="top-row">
+              <div>
+                <div class="wordmark-row">
+                  <span>qoro</span>
+                  <span class="wordmark-dot" aria-hidden="true"></span>
+                </div>
+                <div class="device-line">
+                  <svg class="icon icon-sm" style="color: var(--route-teal);" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                  <span>Galaxy Buds3 Pro · BT LE Audio</span>
+                </div>
+              </div>
+              <button type="button" class="icon-action" aria-label="Ses ayarları">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/></svg>
+              </button>
+            </div>
+
+            <div class="segmented" role="tablist" aria-label="Bağlantı modu">
+              <button type="button" class="seg-btn active" id="tab-create" role="tab" aria-selected="true">Oda Kur</button>
+              <button type="button" class="seg-btn" id="tab-join" role="tab" aria-selected="false">Odaya Katıl</button>
+            </div>
+
+            <ul class="group-list">
+              <li class="group-item">
+                <div class="field-row">
+                  <label class="field-label" for="inp-name">Görünen ad</label>
+                  <input class="field-input" id="inp-name" type="text" value="Kerem" />
+                </div>
+              </li>
+              <li class="group-item">
+                <div class="field-row">
+                  <label class="field-label" for="inp-host">Sunucu adresi</label>
+                  <input class="field-input" id="inp-host" type="text" value="ses.qoro.example" />
+                </div>
+              </li>
+              <li class="group-item">
+                <div class="field-row">
+                  <label class="field-label" for="inp-secret">Erişim anahtarı</label>
+                  <input class="field-input" id="inp-secret" type="password" value="qoro-secret-2026" />
+                </div>
+              </li>
+              <li class="group-item hidden-row" id="row-room-code">
+                <div class="field-row">
+                  <div class="field-top">
+                    <label class="field-label" for="inp-code">Oda kodu</label>
+                    <button type="button" class="inline-link-btn" id="btn-paste-invite">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                      <span>Yapıştır</span>
+                    </button>
+                  </div>
+                  <input class="field-input mono" id="inp-code" type="text" placeholder="QORO-7X4K" />
+                </div>
+              </li>
+              <li class="group-item">
+                <div class="field-row">
+                  <label class="field-label" for="inp-pin">Oda PIN (isteğe bağlı)</label>
+                  <input class="field-input" id="inp-pin" type="password" placeholder="4-8 haneli şifre" />
+                </div>
+              </li>
+            </ul>
+
+            <button type="button" class="primary-cta" id="btn-connect-cta">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              <span id="connect-cta-label">Oda Kur ve Bağlan</span>
+            </button>
+
+            <p class="quiet-footer">ChaCha20-Poly1305 şifreli · Opus 48 kHz · UDP 443</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. ACTIVE ROOM SCREEN -->
+      <section class="screen-column" aria-label="Aktif oda ekranı">
+        <p class="screen-caption">2 · Aktif Oda</p>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>21:42</span>
+            <div class="status-right"><span>5G</span><span>87%</span></div>
+          </div>
+
+          <div class="phone-body">
+            <!-- Header + quiet inline telemetry -->
+            <div class="top-row">
+              <div>
+                <div class="room-code">QORO-7X4K</div>
+                <div class="telemetry-line">
+                  <span class="status-dot" id="room-net-dot" aria-hidden="true"></span>
+                  <span id="room-net-text">14 ms · UDP 443 · 36 kbps</span>
+                </div>
+              </div>
+              <div>
+                <button type="button" class="icon-action" id="btn-copy-room" aria-label="Davet linkini kopyala">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                </button>
+                <button type="button" class="icon-action" aria-label="QR davet kodu">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M16 12h1"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Single-row audio route selector -->
+            <ul class="group-list">
+              <li class="group-item">
+                <button type="button" class="route-btn" id="btn-route-bar">
+                  <span class="circle-icon" id="room-route-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title" id="room-route-title">BT LE Audio (LC3)</span>
+                    <span class="row-sub" id="room-route-sub">Stereo oyun sesi korunuyor</span>
+                  </span>
+                  <svg class="icon icon-sm" style="color: var(--text-muted);" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </li>
+            </ul>
+
+            <p class="section-heading">Katılımcılar · 3</p>
+
+            <!-- Grouped inset participant list (zero KONUŞUYOR pills!) -->
+            <ul class="group-list">
+              <li class="group-item peer-item">
+                <div class="peer-top">
+                  <span class="avatar-ring speaking" id="self-avatar-ring">
+                    <span class="avatar-fill avatar-1" id="self-avatar-fill">K</span>
+                  </span>
+                  <div class="row-meta">
+                    <div class="row-title">Kerem <span class="self-note">sen</span></div>
+                    <div class="row-sub sage" id="self-status-text">Konuşuyor</div>
+                  </div>
+                  <span class="wave-glyph active" id="self-wave" aria-hidden="true">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                  </span>
+                </div>
+              </li>
+
+              <li class="group-item peer-item">
+                <div class="peer-top">
+                  <span class="avatar-ring speaking" id="peer2-ring">
+                    <span class="avatar-fill avatar-2" id="peer2-fill">E</span>
+                  </span>
+                  <div class="row-meta">
+                    <div class="row-title">Emre</div>
+                    <div class="row-sub sage" id="peer2-status">Konuşuyor</div>
+                  </div>
+                  <span class="wave-glyph active" id="peer2-wave" aria-hidden="true">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                  </span>
+                  <button type="button" class="icon-action" id="btn-mute-peer2" aria-label="Emre sesini kapat">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>
+                  </button>
+                </div>
+                <div class="peer-slider-wrap">
+                  <input type="range" class="pastel-slider" id="slider-peer2" min="0" max="200" step="5" value="110" aria-label="Emre ses seviyesi" />
+                  <span class="vol-readout" id="val-peer2">%110</span>
+                </div>
+              </li>
+
+              <li class="group-item peer-item">
+                <div class="peer-top">
+                  <span class="avatar-ring">
+                    <span class="avatar-fill avatar-muted">M</span>
+                  </span>
+                  <div class="row-meta">
+                    <div class="row-title">Mert</div>
+                    <div class="row-sub rose">Sessiz</div>
+                  </div>
+                  <span class="wave-glyph" aria-hidden="true">
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                    <span class="wave-bar"></span>
+                  </span>
+                  <button type="button" class="icon-action" style="color: var(--danger-rose);" aria-label="Mert sesini aç">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/></svg>
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Optional Android Floating Overlay Pill -->
+          <div class="floating-pill" id="floating-pill-preview" aria-label="Yüzer oyun içi bas-konuş düğmesi">
+            <span class="status-dot" id="pill-dot" aria-hidden="true"></span>
+            <span id="pill-label">qoro · açık</span>
+          </div>
+
+          <!-- Ergonomic Minimalist Bottom Dock -->
+          <div class="room-dock">
+            <div class="vad-track" aria-hidden="true">
+              <div class="vad-fill" id="room-vad-fill"></div>
+              <div class="vad-tick"></div>
+            </div>
+
+            <div class="dock-controls">
+              <button type="button" class="dock-circle neutral" id="dock-route-btn" aria-label="Ses profili">
+                <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+              </button>
+
+              <button type="button" class="dock-primary" id="btn-mic-primary">
+                <svg class="icon mic-tint" id="mic-primary-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect width="6" height="13" x="9" y="2" rx="3"/></svg>
+                <span id="mic-primary-label">Mikrofon açık</span>
+              </button>
+
+              <button type="button" class="dock-circle leave" aria-label="Odadan ayrıl">
+                <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. AUDIO PROFILE PICKER -->
+      <section class="screen-column" aria-label="Ses yönlendirme ekranı">
+        <p class="screen-caption">3 · Ses Yönlendirme (Canlı Seçim)</p>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>21:42</span>
+            <div class="status-right"><span>5G</span><span>87%</span></div>
+          </div>
+
+          <div class="phone-body">
+            <div>
+              <div class="wordmark-row" style="font-size: 20px;">Ses yönlendirme</div>
+              <div class="device-line">Galaxy Buds3 Pro · Android 15</div>
+            </div>
+
+            <ul class="group-list" id="profile-list">
+              <li class="group-item">
+                <button type="button" class="profile-row" data-profile="wired" data-title="Kablolu / USB-C / 2.4GHz" data-mono="false" disabled>
+                  <span class="circle-icon disabled">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title muted">Kablolu / USB-C / 2.4GHz</span>
+                    <span class="profile-sub">Kablolu kulaklık bağlı değil</span>
+                  </span>
+                </button>
+              </li>
+
+              <li class="group-item">
+                <button type="button" class="profile-row selected" data-profile="le" data-title="BT LE Audio (LC3)" data-mono="false">
+                  <span class="circle-icon selected">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title">BT LE Audio (LC3) <span class="rec-inline">· Önerilen</span></span>
+                    <span class="profile-sub">Stereo oyun sesi ve kulaklık mikrofonu, sıfır çamurlaşma</span>
+                  </span>
+                  <svg class="icon check-tint profile-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+              </li>
+
+              <li class="group-item">
+                <button type="button" class="profile-row" data-profile="stereo" data-title="BT Stereo Oyun Modu" data-mono="false">
+                  <span class="circle-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title">BT Stereo Oyun Modu</span>
+                    <span class="profile-sub">A2DP stereo çıkış + telefon mikrofonu (EQ netleştirme)</span>
+                  </span>
+                </button>
+              </li>
+
+              <li class="group-item">
+                <button type="button" class="profile-row" data-profile="speaker-safe" data-title="Hoparlör Saf Oyun Sesi" data-mono="false">
+                  <span class="circle-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M12 6h.01"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title">Hoparlör Saf Oyun Sesi</span>
+                    <span class="profile-sub">Stereo hoparlör + Rust yazılımsal yankı engelleme</span>
+                  </span>
+                </button>
+              </li>
+
+              <li class="group-item">
+                <button type="button" class="profile-row" data-profile="speaker-os" data-title="Hoparlör Maks. Yankı Engelleyici" data-mono="true">
+                  <span class="circle-icon warn">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M12 6h.01"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title">Hoparlör Maks. Yankı Engelleyici</span>
+                    <span class="profile-sub warn">Donanımsal AEC — yüksek seste oyun sesini bozabilir</span>
+                  </span>
+                </button>
+              </li>
+
+              <li class="group-item">
+                <button type="button" class="profile-row" data-profile="hfp" data-title="BT Klasik Kulaklık Mic (HFP)" data-mono="true">
+                  <span class="circle-icon warn">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+                  </span>
+                  <span class="row-meta">
+                    <span class="row-title">BT Klasik Kulaklık Mic (HFP)</span>
+                    <span class="profile-sub warn">Kulaklık mikrofonu — oyun sesi 16 kHz mono olur</span>
+                  </span>
+                </button>
+              </li>
+            </ul>
+
+            <div class="notice-bar hidden" id="profile-mono-notice" role="status">
+              <svg class="icon icon-sm" style="margin-top: 2px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              <span>Bu profil oyun sesini 16 kHz mono yapabilir. Stereo ses için BT LE Audio veya BT Stereo Oyun Modu önerilir.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. AUDIO & SYSTEM SETTINGS -->
+      <section class="screen-column" aria-label="Ses ve sistem ayarları ekranı">
+        <p class="screen-caption">4 · Ses ve Sistem Ayarları</p>
+        <div class="phone-frame">
+          <div class="status-bar">
+            <span>21:43</span>
+            <div class="status-right"><span>5G</span><span>87%</span></div>
+          </div>
+
+          <div class="phone-body">
+            <div class="top-row" style="justify-content: flex-start; gap: 6px;">
+              <button type="button" class="icon-action" aria-label="Geri">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+              </button>
+              <span class="wordmark-row" style="font-size: 20px;">Ses ve sistem</span>
+            </div>
+
+            <p class="section-heading">Konuşma ve mikrofon</p>
+            <ul class="group-list">
+              <li class="group-item settings-block">
+                <span class="row-title">Konuşma yöntemi</span>
+                <div class="segmented">
+                  <button type="button" class="seg-btn active" id="mode-vad">Sesle algıla</button>
+                  <button type="button" class="seg-btn" id="mode-ptt">Bas-konuş</button>
+                </div>
+              </li>
+
+              <li class="group-item settings-block" id="vad-settings-row">
+                <div class="meter-readout">
+                  <span class="active-db">-34 dB</span>
+                  <span id="vad-thresh-readout">Eşik -45 dB</span>
+                </div>
+                <div class="vad-track tall" aria-hidden="true">
+                  <div class="vad-fill" style="width: 56%;"></div>
+                  <div class="vad-tick" id="settings-vad-tick" style="left: 38%;"></div>
+                </div>
+                <input type="range" class="pastel-slider" id="slider-vad" min="-70" max="0" step="1" value="-45" aria-label="Mikrofon algılama eşiği" />
+              </li>
+
+              <li class="group-item settings-block">
+                <span class="row-title">Paket süresi</span>
+                <div class="segmented">
+                  <button type="button" class="seg-btn active" id="frame-20">20 ms</button>
+                  <button type="button" class="seg-btn" id="frame-40">40 ms</button>
+                </div>
+                <span class="profile-sub">20 ms en düşük gecikme · 40 ms daha düşük pil tüketimi</span>
+              </li>
+            </ul>
+
+            <p class="section-heading">Ses işleme</p>
+            <ul class="group-list">
+              <li class="group-item">
+                <button type="button" class="settings-toggle-row js-toggle" aria-pressed="true">
+                  <span class="row-meta">
+                    <span class="row-title">Gürültü bastırma (RNNoise)</span>
+                    <span class="profile-sub">Sessizlikte otomatik uyur, pil harcamaz</span>
+                  </span>
+                  <span class="switch-track on" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </button>
+              </li>
+              <li class="group-item">
+                <button type="button" class="settings-toggle-row js-toggle" aria-pressed="true">
+                  <span class="row-meta">
+                    <span class="row-title">Sesli durum ipuçları</span>
+                    <span class="profile-sub">Katılma, ayrılma ve bas-konuş tık sesi</span>
+                  </span>
+                  <span class="switch-track on" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </button>
+              </li>
+            </ul>
+
+            <p class="section-heading">Oyun içi ve pil</p>
+            <ul class="group-list">
+              <li class="group-item">
+                <button type="button" class="settings-toggle-row" id="toggle-floating-pill" aria-pressed="true">
+                  <span class="row-meta">
+                    <span class="row-title">Yüzer bas-konuş düğmesi</span>
+                    <span class="profile-sub">Oyun ekranı üzerinde mini mikrofon</span>
+                  </span>
+                  <span class="switch-track on" id="switch-floating-pill" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </button>
+              </li>
+              <li class="group-item">
+                <div class="settings-toggle-row">
+                  <span class="row-meta">
+                    <span class="row-title">Arka plan pil koruması</span>
+                    <span class="row-sub sage">Kısıtlama kapalı — kesintisiz ses</span>
+                  </span>
+                  <svg class="icon" style="color: var(--voice-sage);" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const checkSvg = '<svg class="icon check-tint profile-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+      // 1. Connect screen Create / Join toggle
+      const tabCreate = document.getElementById('tab-create');
+      const tabJoin = document.getElementById('tab-join');
+      const rowCode = document.getElementById('row-room-code');
+      const ctaLabel = document.getElementById('connect-cta-label');
+      const inpCode = document.getElementById('inp-code');
+
+      function setConnectMode(isJoin) {
+        tabCreate.classList.toggle('active', !isJoin);
+        tabJoin.classList.toggle('active', isJoin);
+        tabCreate.setAttribute('aria-selected', String(!isJoin));
+        tabJoin.setAttribute('aria-selected', String(isJoin));
+        rowCode.classList.toggle('hidden-row', !isJoin);
+        ctaLabel.textContent = isJoin ? 'Odaya Katıl' : 'Oda Kur ve Bağlan';
+      }
+
+      tabCreate.addEventListener('click', () => setConnectMode(false));
+      tabJoin.addEventListener('click', () => setConnectMode(true));
+
+      document.getElementById('btn-paste-invite').addEventListener('click', () => {
+        inpCode.value = 'QORO-7X4K';
+      });
+
+      // 2. Room screen interactive controls
+      let selfMuted = false;
+      let isPttMode = false;
+      let pttHeld = false;
+
+      const btnMic = document.getElementById('btn-mic-primary');
+      const lblMic = document.getElementById('mic-primary-label');
+      const vadFill = document.getElementById('room-vad-fill');
+      const selfRing = document.getElementById('self-avatar-ring');
+      const selfFill = document.getElementById('self-avatar-fill');
+      const selfStatus = document.getElementById('self-status-text');
+      const selfWave = document.getElementById('self-wave');
+      const pillPreview = document.getElementById('floating-pill-preview');
+      const pillLabel = document.getElementById('pill-label');
+      const pillDot = document.getElementById('pill-dot');
+
+      function syncSelfMicUi() {
+        btnMic.classList.remove('muted', 'ptt-active');
+        pillPreview.classList.remove('muted');
+
+        if (isPttMode) {
+          if (pttHeld) {
+            btnMic.classList.add('ptt-active');
+            lblMic.textContent = 'Konuşuyorsun';
+            selfRing.classList.add('speaking');
+            selfFill.className = 'avatar-fill avatar-1';
+            selfStatus.textContent = 'Konuşuyor';
+            selfStatus.className = 'row-sub sage';
+            selfWave.classList.add('active');
+            vadFill.classList.remove('muted');
+            pillLabel.textContent = 'qoro · konuş';
+            pillDot.style.background = 'var(--voice-sage)';
+          } else {
+            lblMic.textContent = 'Basılı tut ve konuş';
+            selfRing.classList.remove('speaking');
+            selfFill.className = 'avatar-fill avatar-1';
+            selfStatus.textContent = 'Hazır';
+            selfStatus.className = 'row-sub';
+            selfWave.classList.remove('active');
+            vadFill.classList.add('muted');
+            pillLabel.textContent = 'qoro · bas-konuş';
+            pillDot.style.background = 'var(--accent-lavender)';
+          }
+          return;
+        }
+
+        if (selfMuted) {
+          btnMic.classList.add('muted');
+          lblMic.textContent = 'Mikrofon kapalı';
+          selfRing.classList.remove('speaking');
+          selfFill.className = 'avatar-fill avatar-muted';
+          selfStatus.textContent = 'Sessiz';
+          selfStatus.className = 'row-sub rose';
+          selfWave.classList.remove('active');
+          vadFill.classList.add('muted');
+          pillPreview.classList.add('muted');
+          pillLabel.textContent = 'qoro · sessiz';
+          pillDot.style.background = 'var(--danger-rose)';
+        } else {
+          lblMic.textContent = 'Mikrofon açık';
+          selfRing.classList.add('speaking');
+          selfFill.className = 'avatar-fill avatar-1';
+          selfStatus.textContent = 'Konuşuyor';
+          selfStatus.className = 'row-sub sage';
+          selfWave.classList.add('active');
+          vadFill.classList.remove('muted');
+          pillLabel.textContent = 'qoro · açık';
+          pillDot.style.background = 'var(--voice-sage)';
+        }
+      }
+
+      btnMic.addEventListener('click', () => {
+        if (!isPttMode) {
+          selfMuted = !selfMuted;
+          syncSelfMicUi();
+        }
+      });
+
+      btnMic.addEventListener('pointerdown', () => {
+        if (isPttMode) {
+          pttHeld = true;
+          syncSelfMicUi();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (isPttMode && pttHeld) {
+          pttHeld = false;
+          syncSelfMicUi();
+        }
+      });
+
+      // Copy room button feedback
+      const btnCopy = document.getElementById('btn-copy-room');
+      btnCopy.addEventListener('click', () => {
+        btnCopy.classList.add('copied');
+        setTimeout(() => btnCopy.classList.remove('copied'), 1200);
+      });
+
+      // Peer 2 slider & mute
+      const sliderPeer2 = document.getElementById('slider-peer2');
+      const valPeer2 = document.getElementById('val-peer2');
+      const btnMutePeer2 = document.getElementById('btn-mute-peer2');
+      const peer2Ring = document.getElementById('peer2-ring');
+      const peer2Fill = document.getElementById('peer2-fill');
+      const peer2Status = document.getElementById('peer2-status');
+      const peer2Wave = document.getElementById('peer2-wave');
+      let peer2Muted = false;
+
+      sliderPeer2.addEventListener('input', () => {
+        valPeer2.textContent = '%' + sliderPeer2.value;
+      });
+
+      btnMutePeer2.addEventListener('click', () => {
+        peer2Muted = !peer2Muted;
+        peer2Ring.classList.toggle('speaking', !peer2Muted);
+        peer2Fill.className = peer2Muted ? 'avatar-fill avatar-muted' : 'avatar-fill avatar-2';
+        peer2Status.textContent = peer2Muted ? 'Sessiz' : 'Konuşuyor';
+        peer2Status.className = peer2Muted ? 'row-sub rose' : 'row-sub sage';
+        peer2Wave.classList.toggle('active', !peer2Muted);
+        btnMutePeer2.style.color = peer2Muted ? 'var(--danger-rose)' : '';
+      });
+
+      // 3. Profile picker live binding to Room screen
+      const profileButtons = document.querySelectorAll('#profile-list .profile-row');
+      const monoNotice = document.getElementById('profile-mono-notice');
+      const roomRouteTitle = document.getElementById('room-route-title');
+      const roomRouteSub = document.getElementById('room-route-sub');
+      const roomRouteIcon = document.getElementById('room-route-icon');
+
+      profileButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          profileButtons.forEach((b) => {
+            b.classList.remove('selected');
+            const existingCheck = b.querySelector('.profile-check');
+            if (existingCheck) existingCheck.remove();
+            const ic = b.querySelector('.circle-icon');
+            if (ic && !ic.classList.contains('warn') && !ic.classList.contains('disabled')) {
+              ic.classList.remove('selected');
+            }
+          });
+
+          btn.classList.add('selected');
+          btn.insertAdjacentHTML('beforeend', checkSvg);
+          const ic = btn.querySelector('.circle-icon');
+          if (ic && !ic.classList.contains('warn')) ic.classList.add('selected');
+
+          const isMono = btn.dataset.mono === 'true';
+          monoNotice.classList.toggle('hidden', !isMono);
+          roomRouteTitle.textContent = btn.dataset.title;
+          roomRouteSub.textContent = isMono
+            ? '16 kHz mono — oyun sesi etkilenebilir'
+            : 'Stereo oyun sesi korunuyor';
+          roomRouteSub.classList.toggle('warn', isMono);
+          roomRouteIcon.classList.toggle('warn', isMono);
+        });
+      });
+
+      // 4. Settings toggles & VAD/PTT live sync
+      const modeVad = document.getElementById('mode-vad');
+      const modePtt = document.getElementById('mode-ptt');
+      const vadRow = document.getElementById('vad-settings-row');
+
+      modeVad.addEventListener('click', () => {
+        isPttMode = false;
+        modeVad.classList.add('active');
+        modePtt.classList.remove('active');
+        vadRow.classList.remove('hidden-row');
+        syncSelfMicUi();
+      });
+
+      modePtt.addEventListener('click', () => {
+        isPttMode = true;
+        pttHeld = false;
+        modePtt.classList.add('active');
+        modeVad.classList.remove('active');
+        vadRow.classList.add('hidden-row');
+        syncSelfMicUi();
+      });
+
+      const frame20 = document.getElementById('frame-20');
+      const frame40 = document.getElementById('frame-40');
+      frame20.addEventListener('click', () => {
+        frame20.classList.add('active');
+        frame40.classList.remove('active');
+      });
+      frame40.addEventListener('click', () => {
+        frame40.classList.add('active');
+        frame20.classList.remove('active');
+      });
+
+      const sliderVad = document.getElementById('slider-vad');
+      const vadThreshReadout = document.getElementById('vad-thresh-readout');
+      const settingsVadTick = document.getElementById('settings-vad-tick');
+      sliderVad.addEventListener('input', () => {
+        const val = Number(sliderVad.value);
+        vadThreshReadout.textContent = 'Eşik ' + val + ' dB';
+        const pct = Math.min(96, Math.max(4, ((val + 72) / 72) * 100));
+        settingsVadTick.style.left = pct + '%';
+      });
+
+      document.querySelectorAll('.js-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const track = btn.querySelector('.switch-track');
+          const next = !track.classList.contains('on');
+          track.classList.toggle('on', next);
+          btn.setAttribute('aria-pressed', String(next));
+        });
+      });
+
+      const toggleFloating = document.getElementById('toggle-floating-pill');
+      const switchFloating = document.getElementById('switch-floating-pill');
+      toggleFloating.addEventListener('click', () => {
+        const next = !switchFloating.classList.contains('on');
+        switchFloating.classList.toggle('on', next);
+        toggleFloating.setAttribute('aria-pressed', String(next));
+        pillPreview.classList.toggle('hidden', !next);
+      });
+    })();
+  </script>
+</body>
+</html>

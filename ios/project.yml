@@ -1,0 +1,58 @@
+name: Qoro
+options:
+  bundleIdPrefix: com.qoro
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  Qoro:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Sources
+      - path: Generated
+    dependencies:
+      - xcframework: QoroCore.xcframework
+      - sdk: AVFoundation.framework
+      - sdk: AudioToolbox.framework
+      - sdk: CoreAudio.framework
+      - sdk: Security.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.qoro.voice
+        PRODUCT_NAME: Qoro
+        SWIFT_VERSION: "5.10"
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_BITCODE: NO
+        CODE_SIGN_STYLE: Manual
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-framework AudioToolbox"
+          - "-framework AVFoundation"
+          - "-framework CoreAudio"
+          - "-framework Security"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Qoro
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        NSMicrophoneUsageDescription: "Qoro uses the microphone for low-latency voice chat during gaming."
+        CFBundleURLTypes:
+          - CFBundleURLName: com.qoro.voice
+            CFBundleURLSchemes:
+              - qoro

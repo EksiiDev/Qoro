@@ -1,0 +1,46 @@
+# Build outputs
+/target/
+**/*.rs.bk
+*.pdb
+
+# Secrets & certificates
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*.p12
+*.mobileprovision
+*.keystore
+*.jks
+google-services.json
+
+# Third-party local design/audit toolkits (kept out of private repo)
+/tools/
+
+# Local IDE & OS files
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+local.properties
+
+# Android build artifacts
+android/.gradle/
+android/app/build/
+android/build/
+android/.cxx/
+android/app/src/main/jniLibs/
+android/app/src/main/java/uniffi/
+
+# iOS build artifacts
+ios/build/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/QoroCore.xcframework/
+ios/Generated/
+*.ipa
+*.apk
+*.aab
+*.xcarchive
