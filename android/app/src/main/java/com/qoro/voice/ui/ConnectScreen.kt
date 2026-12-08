@@ -2,10 +2,8 @@ package com.qoro.voice.ui
 
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +38,7 @@ import com.qoro.voice.ui.components.QoroDivider
 import com.qoro.voice.ui.components.QoroFieldRow
 import com.qoro.voice.ui.components.QoroGroup
 import com.qoro.voice.ui.components.QoroIconAction
+import com.qoro.voice.ui.components.QoroLogoMark
 import com.qoro.voice.ui.components.QoroNotice
 import com.qoro.voice.ui.components.QoroPrimaryButton
 import com.qoro.voice.ui.components.QoroSegmentedControl
@@ -93,15 +92,10 @@ fun ConnectScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
+                    QoroLogoMark(size = 26.dp)
                     Text("qoro", style = QoroText.Wordmark)
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(QoroColors.AccentLavender),
-                    )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

@@ -36,8 +36,9 @@ class QoroIconsTest {
             QoroIcons.Smartphone,
             QoroIcons.Speaker,
             QoroIcons.Info,
+            QoroIcons.LogoMark,
         )
-        assertTrue("Expected 27 icons", icons.size == 27)
+        assertTrue("Expected 28 icons", icons.size == 28)
         for (icon in icons) {
             assertTrue("Icon ${icon.name} had empty vector root", icon.root.size > 0)
         }

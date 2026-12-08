@@ -62,4 +62,5 @@ object QoroIcons {
     val Smartphone: ImageVector by lazy { lucideIcon("smartphone", "M 8 2 h 8 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 z", "M 12 18 h 0.01") }
     val Speaker: ImageVector by lazy { lucideIcon("speaker", "M 6 2 h 12 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 z", "M 12 6 h 0.01", "M 8 14 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0", "M 12 14 h 0.01") }
     val Info: ImageVector by lazy { lucideIcon("info", "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0", "M 12 16 v -4", "M 12 8 h 0.01") }
+    val LogoMark: ImageVector by lazy { lucideIcon("qoro-mark", "M 13 19 H 9 C 5.69 19 3 16.31 3 13 V 9 C 3 5.69 5.69 3 9 3 H 13 C 16.31 3 19 5.69 19 9 V 13", "M 14.8 14.8 L 20 20") }
 }

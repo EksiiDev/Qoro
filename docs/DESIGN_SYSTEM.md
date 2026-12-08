@@ -13,7 +13,20 @@ Tüm tasarım kararları `tools/` dizinine (`.gitignore` kapsamında, ana repoya
 | [`catppuccin/palette`](https://github.com/catppuccin/palette) (`catppuccin/catppuccin` ~20k+ ★) | Sakin pastel renk sistemi | Resmi **Catppuccin Mocha** pastel renk paleti (`Crust`, `Mantle`, `Base`, `Lavender`, `Green/Sage`, `Peach`, `Red/Rose`, `Teal`, `Text`, `Subtext0`) |
 | [`pbakaus/impeccable`](https://github.com/pbakaus/impeccable) | Anti-AI-slop & native craft rehberi | `quieter.md`, `distill.md`, `craft-floor.md`, `colorize.md`, `android.md` ve `ios.md` kuralları; kart-içinde-kart yasağı, rozet temizliği, tipografi & kontrast disiplini |
 | [`Leonxlnx/taste-skill`](https://github.com/Leonxlnx/taste-skill) | Tasarım zevki & görsel sadelik | Şablon/AI izlerini ("tells") temizleme, tek sistem tutarlılığı, sakin hiyerarşi |
-| [`lucide-icons/lucide`](https://github.com/lucide-icons/lucide) (~20k+ ★) | Android 24×24 stroke ikon seti | `QoroIcons.kt` içine gömülen 27 resmi Lucide vektör ikonu (iOS'ta eşdeğer yerel SF Symbols) |
+| [`lucide-icons/lucide`](https://github.com/lucide-icons/lucide) (~26k+ ★) | Android 24×24 stroke ikon seti | `QoroIcons.kt` içine gömülen 28 resmi Lucide + Qoro vektör ikonu (iOS'ta eşdeğer yerel SF Symbols) |
+| [`svg/svgo`](https://github.com/svg/svgo) (~22.8k+ ★) & [`linebender/resvg`](https://github.com/linebender/resvg) (~4.2k+ ★) | Vektör optimizasyonu & yüksek DPI raster | `assets/brand/qoro-icon.svg` / `qoro-mark.svg` optimizasyonu ve 1024×1024 iOS / Android mipmap üretimi |
+| [`javierbyte/visual-center`](https://github.com/javierbyte/visual-center) (~1.4k+ ★) & [`mankidev/antialgorithm`](https://github.com/mankidev/antialgorithm) (~1.3k+ ★) & [`zhangyu1818/appicon-forge`](https://github.com/zhangyu1818/appicon-forge) (~1k+ ★) | Optik merkezleme & anti-slop marka ikonu | **Squircle-Aperture Q** uygulama ikonunun optik dengelemesi ve klise dışı donanım estetiği |
+
+---
+
+## 1.5. Uygulama İkonu ve Marka İşareti (Squircle-Aperture Q)
+
+- **Geometri:** Qoro'nun 16dp yuvarlatılmış yüzey dilini yansıtan açık köşeli **Squircle-Aperture Q** — sıcak lavanta (`#B4BEFE`) açık halka (çamurlaşmayan açık stereo kanalı temsil eder) ve sağ-alt açıklıktan net negatif boşlukla geçen adaçayı (`#A6E3A1`) diyagonal ses kapsülü (canlı ses sinyali + `Q` kuyruğu).
+- **Yüzey:** Sıcak karanlık anodize mat zemin (`#25273D` → `#181928` → `#11111B`), sıfır neon parlama ve sıfır jenerik kulaklık/mikrofon klipartı.
+- **Platform Varlıkları:**
+  - **Ana Vektörler:** `assets/brand/qoro-icon.svg` ve `assets/brand/qoro-mark.svg`
+  - **Android:** `mipmap-anydpi-v26/ic_launcher.xml` + `ic_launcher_round.xml` (108dp Adaptive, `28.98dp < 33dp` güvenli daire içinde), Android 13+ `<monochrome>`, 5 yoğunlukta fallback PNG (`mdpi`–`xxxhdpi`), `drawable/ic_stat_qoro.xml` bildirim ikonu ve `QoroLogoMark` Compose bileşeni.
+  - **iOS:** `ios/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` (opak 1024×1024 evrensel AppIcon) ve `QoroLogoMark` SwiftUI bileşeni.
 
 ---
 

@@ -24,14 +24,12 @@ struct ConnectView: View {
                 // Editorial top header — clean wordmark, no boxed icon tile
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 7) {
+                        HStack(spacing: 9) {
+                            QoroLogoMark(size: 26)
                             Text("qoro")
                                 .font(.title2.weight(.semibold))
                                 .tracking(-0.4)
                                 .foregroundColor(QoroColors.textPrimary)
-                            Circle()
-                                .fill(QoroColors.accentLavender)
-                                .frame(width: 6, height: 6)
                         }
 
                         HStack(spacing: 6) {

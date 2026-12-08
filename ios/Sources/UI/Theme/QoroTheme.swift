@@ -211,3 +211,46 @@ struct QoroNotice: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
+
+/// Bespoke Qoro Squircle-Aperture Q brand mark (Warm Lavender open ring + Voice Sage acoustic tail).
+struct QoroLogoMark: View {
+    var size: CGFloat = 26
+
+    var body: some View {
+        Canvas { context, canvasSize in
+            let s = min(canvasSize.width, canvasSize.height) / 64.0
+            let strokeStyle = StrokeStyle(lineWidth: 8.5 * s, lineCap: .round, lineJoin: .round)
+
+            var ring = Path()
+            ring.move(to: CGPoint(x: 34.5 * s, y: 50.5 * s))
+            ring.addLine(to: CGPoint(x: 24.5 * s, y: 50.5 * s))
+            ring.addCurve(
+                to: CGPoint(x: 10.0 * s, y: 36.0 * s),
+                control1: CGPoint(x: 16.5 * s, y: 50.5 * s),
+                control2: CGPoint(x: 10.0 * s, y: 44.0 * s)
+            )
+            ring.addLine(to: CGPoint(x: 10.0 * s, y: 24.5 * s))
+            ring.addCurve(
+                to: CGPoint(x: 24.5 * s, y: 10.0 * s),
+                control1: CGPoint(x: 10.0 * s, y: 16.5 * s),
+                control2: CGPoint(x: 16.5 * s, y: 10.0 * s)
+            )
+            ring.addLine(to: CGPoint(x: 36.0 * s, y: 10.0 * s))
+            ring.addCurve(
+                to: CGPoint(x: 50.5 * s, y: 24.5 * s),
+                control1: CGPoint(x: 44.0 * s, y: 10.0 * s),
+                control2: CGPoint(x: 50.5 * s, y: 16.5 * s)
+            )
+            ring.addLine(to: CGPoint(x: 50.5 * s, y: 34.5 * s))
+
+            context.stroke(ring, with: .color(QoroColors.accentLavender), style: strokeStyle)
+
+            var tail = Path()
+            tail.move(to: CGPoint(x: 38.5 * s, y: 38.5 * s))
+            tail.addLine(to: CGPoint(x: 52.0 * s, y: 52.0 * s))
+            context.stroke(tail, with: .color(QoroColors.voiceSage), style: strokeStyle)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}

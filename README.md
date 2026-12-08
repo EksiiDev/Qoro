@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/brand/qoro-icon.svg" alt="Qoro App Icon" width="76" height="76" />
+</p>
+
 # Qoro
 
 **Düşük kaynak tüketimli, sıfır oyun-sesi çamurlaşmalı, gecikmesiz ve kesintisiz çapraz platform (Android + iOS + PC) mobil oyun ses programı.**

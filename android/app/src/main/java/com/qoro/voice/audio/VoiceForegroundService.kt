@@ -227,7 +227,7 @@ class VoiceForegroundService : Service() {
             val roomLabel = state.roomSnapshot?.roomCode?.takeIf { it.isNotBlank() } ?: "Baglaniyor"
 
             return NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setSmallIcon(com.qoro.voice.R.drawable.ic_stat_qoro)
                 .setContentTitle("Qoro • Oda $roomLabel")
                 .setContentText("${state.activeProfile.title} • ${state.transportMode}")
                 .setOngoing(true)
