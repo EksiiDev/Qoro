@@ -108,6 +108,8 @@ struct ConnectView: View {
                                         } else {
                                             vm.roomCodeInput = clip.uppercased()
                                         }
+                                    } else {
+                                        vm.lastError = "Panoda kopyalanmış metin yok"
                                     }
                                 } label: {
                                     HStack(spacing: 4) {
@@ -149,23 +151,42 @@ struct ConnectView: View {
                     QoroNotice(message: err, isError: true)
                 }
 
-                Button {
-                    QoroHaptics.trigger(.medium)
-                    if joinMode {
-                        vm.joinRoom()
-                    } else {
-                        vm.createRoom()
-                    }
-                } label: {
-                    Label(
-                        joinMode ? "Odaya Katıl" : "Oda Kur ve Bağlan",
-                        systemImage: joinMode ? "person.2" : "plus"
+                if vm.connectionState == .connecting {
+                    QoroNotice(
+                        message: vm.statusMessage.isEmpty ? "Sunucuya bağlanılıyor..." : vm.statusMessage,
+                        isError: false
                     )
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(QoroColors.canvas)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(QoroColors.accentLavender)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    Button {
+                        QoroHaptics.trigger(.light)
+                        vm.cancelConnect()
+                    } label: {
+                        Text("Bağlantıyı İptal Et")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(QoroColors.dangerRose)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(QoroColors.dangerRoseSoft)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                } else {
+                    Button {
+                        QoroHaptics.trigger(.medium)
+                        if joinMode {
+                            vm.joinRoom()
+                        } else {
+                            vm.createRoom()
+                        }
+                    } label: {
+                        Label(
+                            joinMode ? "Odaya Katıl" : "Oda Kur ve Bağlan",
+                            systemImage: joinMode ? "person.2" : "plus"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(QoroColors.canvas)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(QoroColors.accentLavender)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
                 }
 
                 Text("ChaCha20-Poly1305 şifreli · Opus 48 kHz · UDP 443")
@@ -180,6 +201,11 @@ struct ConnectView: View {
         .background(QoroColors.canvas)
         .onAppear {
             if !vm.roomCodeInput.isEmpty {
+                joinMode = true
+            }
+        }
+        .onChange(of: vm.roomCodeInput) { newValue in
+            if !newValue.isEmpty {
                 joinMode = true
             }
         }

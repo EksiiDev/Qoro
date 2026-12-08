@@ -271,6 +271,11 @@ mod tests {
         assert_eq!(ws_url, "wss://voice.example.com:443/ws");
         assert_eq!(udp_host, "voice.example.com");
 
+        let (https_ws, https_host) =
+            transport::resolve_endpoints("https://voice.example.com").expect("https upgrade");
+        assert_eq!(https_ws, "wss://voice.example.com/ws");
+        assert_eq!(https_host, "voice.example.com");
+
         let plain_scheme = "ws";
         let remote_plain = format!("{plain_scheme}://voice.example.com:8080/ws");
         assert!(transport::resolve_endpoints(&remote_plain).is_err());
@@ -279,5 +284,81 @@ mod tests {
             transport::resolve_endpoints("127.0.0.1:18080").expect("loopback");
         assert_eq!(local_ws, "ws://127.0.0.1:18080/ws");
         assert_eq!(local_host, "127.0.0.1");
+
+        // Malformed / random user inputs must be rejected cleanly
+        for bad in [
+            "",
+            "   ",
+            "salladım",
+            "bad host name",
+            "http://voice.example.com",
+            "voice.example.com:0",
+            "voice.example.com:99999",
+            "ftp://voice.example.com",
+            ":::",
+        ] {
+            assert!(
+                transport::resolve_endpoints(bad).is_err(),
+                "expected error for malformed host: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn tls_provider_and_unreachable_wss_fail_cleanly_without_panic() {
+        transport::ensure_tls_provider();
+        assert!(rustls::crypto::CryptoProvider::get_default().is_some());
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("rt");
+
+        rt.block_on(async {
+            let ui_visible = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let metrics = std::sync::Arc::new(transport::NetworkMetrics::default());
+            let inbound = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+            let (_out_tx, out_rx) = tokio::sync::mpsc::channel(4);
+            let (_cmd_tx, cmd_rx) = tokio::sync::mpsc::channel(4);
+            let (evt_tx, mut evt_rx) = tokio::sync::mpsc::unbounded_channel();
+
+            // Attempt WSS connection against closed local port — must initialize rustls without
+            // panicking and exit cleanly (not infinite-loop) with Error + Disconnected.
+            tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                transport::run_transport_loop(
+                    "wss://127.0.0.1:1/ws".into(),
+                    "dummy-secret".into(),
+                    transport::RoomAction::Create {
+                        display_name: "Test".into(),
+                        pin: None,
+                        max_peers: Some(4),
+                    },
+                    ui_visible,
+                    metrics,
+                    inbound,
+                    out_rx,
+                    cmd_rx,
+                    evt_tx,
+                ),
+            )
+            .await
+            .expect("initial failure must exit cleanly without infinite reconnect loop");
+
+            let mut saw_error = false;
+            let mut ended_disconnected = false;
+            while let Ok(evt) = evt_rx.try_recv() {
+                match evt {
+                    transport::TransportEvent::Error(_) => saw_error = true,
+                    transport::TransportEvent::ConnectionStateChanged(
+                        ConnectionState::Disconnected,
+                        _,
+                    ) => ended_disconnected = true,
+                    _ => {}
+                }
+            }
+            assert!(saw_error, "expected TransportEvent::Error");
+            assert!(ended_disconnected, "expected ConnectionState::Disconnected");
+        });
     }
 }

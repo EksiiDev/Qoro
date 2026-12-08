@@ -6,6 +6,7 @@ find_package(oboe REQUIRED CONFIG)
 add_library(qoro_core SHARED IMPORTED)
 set_target_properties(qoro_core PROPERTIES
     IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libqoro_core.so"
+    IMPORTED_SONAME "libqoro_core.so"
 )
 
 add_library(qoro_oboe SHARED

@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,9 +28,21 @@ import com.qoro.voice.ui.theme.QoroTheme
 import uniffi.qoro_core.ConnectionState
 
 class MainActivity : ComponentActivity() {
+    private var pendingConnectAction: (() -> Unit)? = null
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { }
+    ) { results ->
+        val micGranted = results[Manifest.permission.RECORD_AUDIO] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val pending = pendingConnectAction
+        pendingConnectAction = null
+        if (micGranted && pending != null) {
+            pending()
+        } else if (!micGranted && pending != null) {
+            QoroSessionHolder.reportError("Mikrofon izni verilmedi. Ayarlardan Qoro için mikrofon iznini açın.")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val canvasArgb = 0xFF11111B.toInt()
@@ -53,18 +66,29 @@ class MainActivity : ComponentActivity() {
                     val state by QoroSessionHolder.uiState.collectAsState()
                     var showSettings by remember { mutableStateOf(false) }
 
+                    BackHandler(enabled = showSettings) {
+                        showSettings = false
+                    }
+
+                    val inRoom = state.connectionState == ConnectionState.CONNECTED ||
+                        state.connectionState == ConnectionState.RECONNECTING
+
                     when {
                         showSettings -> AudioSettingsScreen(
                             state = state,
                             onBack = { showSettings = false },
                         )
-                        state.connectionState != ConnectionState.DISCONNECTED -> RoomScreen(
+                        inRoom -> RoomScreen(
                             state = state,
                             onOpenSettings = { showSettings = true },
                         )
                         else -> ConnectScreen(
                             state = state,
                             onOpenSettings = { showSettings = true },
+                            onRequestMicAndRetry = { retryAction ->
+                                pendingConnectAction = retryAction
+                                requestAudioPermissions()
+                            },
                         )
                     }
                 }
@@ -107,7 +131,7 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (missing.isNotEmpty()) {
-            permissionLauncher.launch(missing.toTypedArray())
+            runCatching { permissionLauncher.launch(missing.toTypedArray()) }
         }
     }
 }

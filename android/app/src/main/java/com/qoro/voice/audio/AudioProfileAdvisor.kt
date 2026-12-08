@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
+import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -20,10 +21,12 @@ class AudioProfileAdvisor(private val context: Context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
     fun inspectHardware(): HardwareInspection {
-        val inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
-        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val inputs = runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS) }
+            .getOrDefault(emptyArray())
+        val outputs = runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS) }
+            .getOrDefault(emptyArray())
         val commDevices = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            audioManager.availableCommunicationDevices
+            runCatching { audioManager.availableCommunicationDevices }.getOrDefault(emptyList())
         } else {
             emptyList()
         }
@@ -149,7 +152,9 @@ class AudioProfileAdvisor(private val context: Context) {
 
     suspend fun resolveInitialProfile(inspection: HardwareInspection): AudioProfile {
         val prefKey = stringPreferencesKey("device_${inspection.deviceKey}")
-        val savedName = context.profileStore.data.map { it[prefKey] }.first()
+        val savedName = runCatching {
+            context.profileStore.data.map { it[prefKey] }.first()
+        }.getOrNull()
         val saved = savedName?.let { name -> AudioProfile.entries.firstOrNull { it.name == name } }
         val isSupported = saved != null && inspection.options.any { it.profile == saved && it.supported }
         return if (isSupported) saved!! else inspection.recommendedProfile
@@ -157,8 +162,10 @@ class AudioProfileAdvisor(private val context: Context) {
 
     suspend fun saveProfilePreference(deviceKey: String, profile: AudioProfile) {
         val prefKey = stringPreferencesKey("device_$deviceKey")
-        context.profileStore.edit { prefs ->
-            prefs[prefKey] = profile.name
+        runCatching {
+            context.profileStore.edit { prefs ->
+                prefs[prefKey] = profile.name
+            }
         }
     }
 
@@ -171,91 +178,105 @@ class AudioProfileAdvisor(private val context: Context) {
         profile: AudioProfile,
         inspection: HardwareInspection,
     ): Boolean {
-        OboeNativeBridge.nativeStop()
+        OboeNativeBridge.safeStop()
 
         var inDevId = 0
         var outDevId = 0
 
-        when (profile) {
-            AudioProfile.WIRED_USB -> {
-                clearCommDevice()
-                audioManager.mode = AudioManager.MODE_NORMAL
-                inDevId = inspection.wiredInId
-                outDevId = inspection.wiredOutId
-            }
-            AudioProfile.BT_LE_AUDIO -> {
-                // CRITICAL: NEVER call startBluetoothSco() for LE Audio!
-                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    val ble = audioManager.availableCommunicationDevices
-                        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLE_HEADSET }
-                    if (ble != null) {
-                        audioManager.setCommunicationDevice(ble)
+        runCatching {
+            when (profile) {
+                AudioProfile.WIRED_USB -> {
+                    clearCommDevice()
+                    audioManager.mode = AudioManager.MODE_NORMAL
+                    inDevId = inspection.wiredInId
+                    outDevId = inspection.wiredOutId
+                }
+                AudioProfile.BT_LE_AUDIO -> {
+                    // CRITICAL: NEVER call startBluetoothSco() for LE Audio!
+                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val ble = audioManager.availableCommunicationDevices
+                            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLE_HEADSET }
+                        if (ble != null) {
+                            runCatching { audioManager.setCommunicationDevice(ble) }
+                        }
                     }
+                    inDevId = inspection.bleHeadsetId
+                    outDevId = inspection.bleHeadsetId
                 }
-                inDevId = inspection.bleHeadsetId
-                outDevId = inspection.bleHeadsetId
-            }
-            AudioProfile.BT_STEREO_GAMING -> {
-                clearCommDevice()
-                audioManager.mode = AudioManager.MODE_NORMAL
-                // Force built-in phone mic so A2DP Stereo output never drops to HFP
-                inDevId = inspection.builtInMicId
-                outDevId = inspection.btA2dpOutId
-            }
-            AudioProfile.SPEAKER_SAFE_GAME -> {
-                clearCommDevice()
-                audioManager.mode = AudioManager.MODE_NORMAL
-                inDevId = inspection.builtInMicId
-                outDevId = inspection.speakerId
-            }
-            AudioProfile.SPEAKER_OS_AEC -> {
-                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val spk = audioManager.availableCommunicationDevices
-                        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-                    if (spk != null) audioManager.setCommunicationDevice(spk)
-                } else {
-                    audioManager.isSpeakerphoneOn = true
+                AudioProfile.BT_STEREO_GAMING -> {
+                    clearCommDevice()
+                    audioManager.mode = AudioManager.MODE_NORMAL
+                    // Force built-in phone mic so A2DP Stereo output never drops to HFP
+                    inDevId = inspection.builtInMicId
+                    outDevId = inspection.btA2dpOutId
                 }
-                inDevId = inspection.builtInMicId
-                outDevId = inspection.speakerId
-            }
-            AudioProfile.BT_CLASSIC_HFP -> {
-                audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val sco = audioManager.availableCommunicationDevices
-                        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
-                    if (sco != null) audioManager.setCommunicationDevice(sco)
-                } else {
-                    audioManager.startBluetoothSco()
-                    audioManager.isBluetoothScoOn = true
+                AudioProfile.SPEAKER_SAFE_GAME -> {
+                    clearCommDevice()
+                    audioManager.mode = AudioManager.MODE_NORMAL
+                    inDevId = inspection.builtInMicId
+                    outDevId = inspection.speakerId
                 }
-                inDevId = inspection.btScoId
-                outDevId = inspection.btScoId
+                AudioProfile.SPEAKER_OS_AEC -> {
+                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val spk = audioManager.availableCommunicationDevices
+                            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                        if (spk != null) {
+                            runCatching { audioManager.setCommunicationDevice(spk) }
+                        }
+                    } else {
+                        audioManager.isSpeakerphoneOn = true
+                    }
+                    inDevId = inspection.builtInMicId
+                    outDevId = inspection.speakerId
+                }
+                AudioProfile.BT_CLASSIC_HFP -> {
+                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val sco = audioManager.availableCommunicationDevices
+                            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                        if (sco != null) {
+                            runCatching { audioManager.setCommunicationDevice(sco) }
+                        }
+                    } else {
+                        audioManager.startBluetoothSco()
+                        audioManager.isBluetoothScoOn = true
+                    }
+                    inDevId = inspection.btScoId
+                    outDevId = inspection.btScoId
+                }
             }
+        }.onFailure { err ->
+            Log.w(TAG, "AudioManager routing warning for $profile", err)
         }
 
-        return OboeNativeBridge.nativeStart(engineHandle, profile.nativeId, inDevId, outDevId)
+        return OboeNativeBridge.safeStart(engineHandle, profile.nativeId, inDevId, outDevId)
     }
 
     @Suppress("DEPRECATION")
     fun resetAudioRouting() {
-        OboeNativeBridge.nativeStop()
+        OboeNativeBridge.safeStop()
         clearCommDevice()
-        audioManager.mode = AudioManager.MODE_NORMAL
+        runCatching { audioManager.mode = AudioManager.MODE_NORMAL }
     }
 
     @Suppress("DEPRECATION")
     private fun clearCommDevice() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            audioManager.clearCommunicationDevice()
-        } else {
-            if (audioManager.isBluetoothScoOn) {
-                audioManager.stopBluetoothSco()
-                audioManager.isBluetoothScoOn = false
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audioManager.clearCommunicationDevice()
+            } else {
+                if (audioManager.isBluetoothScoOn) {
+                    audioManager.stopBluetoothSco()
+                    audioManager.isBluetoothScoOn = false
+                }
+                audioManager.isSpeakerphoneOn = false
             }
-            audioManager.isSpeakerphoneOn = false
         }
+    }
+
+    companion object {
+        private const val TAG = "QoroAudioAdvisor"
     }
 }

@@ -20,9 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,18 +43,29 @@ import com.qoro.voice.ui.components.QoroIconAction
 import com.qoro.voice.ui.components.QoroNotice
 import com.qoro.voice.ui.components.QoroPrimaryButton
 import com.qoro.voice.ui.components.QoroSegmentedControl
+import com.qoro.voice.ui.components.QoroTonalButton
 import com.qoro.voice.ui.theme.QoroColors
 import com.qoro.voice.ui.theme.QoroIcons
 import com.qoro.voice.ui.theme.QoroText
+import uniffi.qoro_core.ConnectionState
 
 @Composable
 fun ConnectScreen(
     state: QoroUiState,
     onOpenSettings: () -> Unit,
+    onRequestMicAndRetry: (() -> Unit) -> Unit = {},
 ) {
     val context = LocalContext.current
-    var joinMode by remember(state.roomCodeInput) { mutableStateOf(state.roomCodeInput.isNotEmpty()) }
+    var joinMode by rememberSaveable { mutableStateOf(state.roomCodeInput.isNotEmpty()) }
 
+    // Switch to join tab automatically when an invite deep-link populates roomCodeInput
+    LaunchedEffect(state.roomCodeInput) {
+        if (state.roomCodeInput.isNotEmpty()) {
+            joinMode = true
+        }
+    }
+
+    val isConnecting = state.connectionState == ConnectionState.CONNECTING
     val recommended = state.hardware?.recommendedProfile ?: state.activeProfile
     val deviceLabel = state.hardware?.deviceLabel ?: "Dahili ses"
     val hwIcon = when (recommended) {
@@ -75,7 +87,10 @@ fun ConnectScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -160,14 +175,24 @@ fun ConnectScreen(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable {
-                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    val text = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+                                    val text = runCatching {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        val clip = cm?.primaryClip
+                                        if (clip != null && clip.itemCount > 0) {
+                                            clip.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
+                                        } else {
+                                            null
+                                        }
+                                    }.getOrNull()
+
                                     if (!text.isNullOrEmpty()) {
                                         if (text.startsWith("qoro://join?")) {
                                             QoroSessionHolder.applyInviteUri(text)
                                         } else {
                                             QoroSessionHolder.updateDraftFields(roomCodeInput = text.uppercase())
                                         }
+                                    } else {
+                                        QoroSessionHolder.reportError("Panoda kopyalanmış metin yok")
                                     }
                                 }
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -206,18 +231,38 @@ fun ConnectScreen(
             QoroNotice(message = err, isError = true)
         }
 
-        QoroPrimaryButton(
-            text = if (joinMode) "Odaya Katıl" else "Oda Kur ve Bağlan",
-            icon = if (joinMode) QoroIcons.Users else QoroIcons.Plus,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                if (joinMode) {
-                    QoroSessionHolder.joinRoom(context)
-                } else {
-                    QoroSessionHolder.createRoom(context)
-                }
-            },
-        )
+        if (isConnecting) {
+            QoroNotice(message = state.statusMessage.ifBlank { "Sunucuya bağlanılıyor..." }, isError = false)
+            QoroTonalButton(
+                text = "Bağlantıyı İptal Et",
+                modifier = Modifier.fillMaxWidth(),
+                containerColor = QoroColors.DangerRoseSoft,
+                contentColor = QoroColors.DangerRose,
+                onClick = { QoroSessionHolder.cancelConnect(context) },
+            )
+        } else {
+            QoroPrimaryButton(
+                text = if (joinMode) "Odaya Katıl" else "Oda Kur ve Bağlan",
+                icon = if (joinMode) QoroIcons.Users else QoroIcons.Plus,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val hasPerm = if (joinMode) {
+                        QoroSessionHolder.joinRoom(context)
+                    } else {
+                        QoroSessionHolder.createRoom(context)
+                    }
+                    if (!hasPerm) {
+                        onRequestMicAndRetry {
+                            if (joinMode) {
+                                QoroSessionHolder.joinRoom(context)
+                            } else {
+                                QoroSessionHolder.createRoom(context)
+                            }
+                        }
+                    }
+                },
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 

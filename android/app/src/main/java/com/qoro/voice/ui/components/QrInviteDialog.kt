@@ -96,9 +96,11 @@ fun QrInviteDialog(
                         icon = if (copied) QoroIcons.Check else QoroIcons.Copy,
                         modifier = Modifier.weight(1f),
                         onClick = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("Qoro Davet", inviteUri))
-                            copied = true
+                            runCatching {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cm?.setPrimaryClip(ClipData.newPlainText("Qoro Davet", inviteUri))
+                                copied = true
+                            }
                         },
                     )
                     QoroTonalButton(
@@ -106,11 +108,13 @@ fun QrInviteDialog(
                         icon = QoroIcons.Share2,
                         modifier = Modifier.weight(1f),
                         onClick = {
-                            val share = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, inviteUri)
+                            runCatching {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, inviteUri)
+                                }
+                                context.startActivity(Intent.createChooser(share, "Qoro Daveti Paylaş"))
                             }
-                            context.startActivity(Intent.createChooser(share, "Qoro Daveti Paylaş"))
                         },
                     )
                 }

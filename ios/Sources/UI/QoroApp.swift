@@ -13,7 +13,7 @@ struct QoroApp: App {
 
                 if showSettings {
                     AudioSettingsView(vm: vm, onBack: { showSettings = false })
-                } else if vm.connectionState != .disconnected {
+                } else if vm.connectionState == .connected || vm.connectionState == .reconnecting {
                     RoomView(vm: vm, onOpenSettings: { showSettings = true })
                 } else {
                     ConnectView(vm: vm, onOpenSettings: { showSettings = true })

@@ -31,8 +31,10 @@ fun VadMeterBar(
     showReadout: Boolean = false,
     barHeight: Dp = 4.dp,
 ) {
-    val normLevel = ((rmsDb + 72f) / 72f).coerceIn(0f, 1f)
-    val normThreshold = ((thresholdDb + 72f) / 72f).coerceIn(0.04f, 0.96f)
+    val safeRms = if (rmsDb.isFinite()) rmsDb else -96f
+    val safeThreshold = if (thresholdDb.isFinite()) thresholdDb else -42f
+    val normLevel = ((safeRms + 72f) / 72f).coerceIn(0f, 1f)
+    val normThreshold = ((safeThreshold + 72f) / 72f).coerceIn(0.04f, 0.96f)
 
     val fillColor = when {
         muted -> QoroColors.DangerRose.copy(alpha = 0.35f)
@@ -50,12 +52,12 @@ fun VadMeterBar(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = if (muted) "Mikrofon kapalı" else "${rmsDb.toInt()} dB",
+                    text = if (muted) "Mikrofon kapalı" else "${safeRms.toInt()} dB",
                     style = QoroText.Metric,
                     color = if (speaking && !muted) QoroColors.VoiceSage else QoroColors.TextSecondary,
                 )
                 Text(
-                    text = "Eşik ${thresholdDb.toInt()} dB",
+                    text = "Eşik ${safeThreshold.toInt()} dB",
                     style = QoroText.Metric,
                     color = QoroColors.TextMuted,
                 )

@@ -1414,7 +1414,7 @@ dependencies = [
 
 [[package]]
 name = "qoro-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1432,7 +1432,7 @@ dependencies = [
 
 [[package]]
 name = "qoro-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aec3",
  "chacha20poly1305",
@@ -1441,6 +1441,7 @@ dependencies = [
  "nnnoiseless",
  "qoro-protocol",
  "ringbuf",
+ "rustls",
  "rusty-opus",
  "serde_json",
  "thiserror 2.0.21",
@@ -1452,7 +1453,7 @@ dependencies = [
 
 [[package]]
 name = "qoro-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "chacha20poly1305",
  "serde",
@@ -1461,7 +1462,7 @@ dependencies = [
 
 [[package]]
 name = "qoro-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "argon2",
@@ -1672,6 +1673,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
 dependencies = [
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",

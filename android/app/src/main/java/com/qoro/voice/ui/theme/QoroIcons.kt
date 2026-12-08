@@ -21,42 +21,45 @@ object QoroIcons {
             viewportHeight = 24f,
         )
         for (d in paths) {
-            builder.addPath(
-                pathData = addPathNodes(d),
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
+            val nodes = runCatching { addPathNodes(d) }.getOrElse { emptyList() }
+            if (nodes.isNotEmpty()) {
+                builder.addPath(
+                    pathData = nodes,
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
         }
         return builder.build()
     }
 
-    val Mic: ImageVector by lazy { lucideIcon("mic", "M12 19v3", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 2h0a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3v-7a3 3 0 0 1 3 -3z") }
-    val MicOff: ImageVector by lazy { lucideIcon("mic-off", "M12 19v3", "M15 9.34V5a3 3 0 0 0-5.68-1.33", "M16.95 16.95A7 7 0 0 1 5 12v-2", "M18.89 13.23A7 7 0 0 0 19 12v-2", "m2 2 20 20", "M9 9v3a3 3 0 0 0 5.12 2.12") }
-    val Headphones: ImageVector by lazy { lucideIcon("headphones", "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3") }
-    val Bluetooth: ImageVector by lazy { lucideIcon("bluetooth", "m7 7 10 10-5 5V2l5 5L7 17") }
-    val Volume2: ImageVector by lazy { lucideIcon("volume-2", "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z", "M16 9a5 5 0 0 1 0 6", "M19.364 18.364a9 9 0 0 0 0-12.728") }
-    val VolumeX: ImageVector by lazy { lucideIcon("volume-x", "M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z", "m16.5 14.5 5-5", "m16.5 9.5 5 5") }
-    val Radio: ImageVector by lazy { lucideIcon("radio", "M16.247 7.761a6 6 0 0 1 0 8.478", "M19.075 4.933a10 10 0 0 1 0 14.134", "M4.925 19.067a10 10 0 0 1 0-14.134", "M7.753 16.239a6 6 0 0 1 0-8.478", "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0") }
-    val Settings: ImageVector by lazy { lucideIcon("settings", "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0") }
-    val Copy: ImageVector by lazy { lucideIcon("copy", "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z", "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2") }
-    val QrCode: ImageVector by lazy { lucideIcon("qr-code", "M4 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z", "M17 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z", "M4 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z", "M21 16h-3a2 2 0 0 0-2 2v3", "M21 21v.01", "M12 7v3a2 2 0 0 1-2 2H7", "M3 12h.01", "M12 3h.01", "M12 16v.01", "M16 12h1", "M21 12v.01", "M12 21v-1") }
-    val ShieldCheck: ImageVector by lazy { lucideIcon("shield-check", "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z", "m9 12 2 2 4-4") }
-    val ShieldAlert: ImageVector by lazy { lucideIcon("shield-exclamation-point", "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z", "M12 8v4", "M12 16h.01") }
-    val Wifi: ImageVector by lazy { lucideIcon("wifi", "M12 20h.01", "M2 8.82a15 15 0 0 1 20 0", "M5 12.859a10 10 0 0 1 14 0", "M8.5 16.429a5 5 0 0 1 7 0") }
-    val LogOut: ImageVector by lazy { lucideIcon("log-out", "m16 17 5-5-5-5", "M21 12H9", "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4") }
-    val Users: ImageVector by lazy { lucideIcon("users", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M16 3.128a4 4 0 0 1 0 7.744", "M22 21v-2a4 4 0 0 0-3-3.87", "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0") }
-    val SlidersHorizontal: ImageVector by lazy { lucideIcon("sliders-horizontal", "M10 5H3", "M12 19H3", "M14 3v4", "M16 17v4", "M21 12h-9", "M21 19h-5", "M21 5h-7", "M8 10v4", "M8 12H3") }
-    val Zap: ImageVector by lazy { lucideIcon("zap", "M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z") }
-    val Check: ImageVector by lazy { lucideIcon("check", "M20 6 9 17l-5-5") }
-    val ChevronRight: ImageVector by lazy { lucideIcon("chevron-right", "m9 18 6-6-6-6") }
-    val Plus: ImageVector by lazy { lucideIcon("plus", "M5 12h14", "M12 5v14") }
-    val ArrowLeft: ImageVector by lazy { lucideIcon("arrow-left", "m12 19-7-7 7-7", "M19 12H5") }
-    val BatteryCharging: ImageVector by lazy { lucideIcon("battery-charging", "m11 7-3 5h4l-3 5", "M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935", "M22 14v-4", "M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936") }
-    val Share2: ImageVector by lazy { lucideIcon("share-2", "M15 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M8.59 13.51L15.42 17.49", "M15.41 6.51L8.59 10.49") }
-    val Clipboard: ImageVector by lazy { lucideIcon("clipboard", "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z", "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2") }
-    val Smartphone: ImageVector by lazy { lucideIcon("smartphone", "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z", "M12 18h.01") }
-    val Speaker: ImageVector by lazy { lucideIcon("speaker", "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z", "M12 6h.01", "M8 14a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M12 14h.01") }
-    val Info: ImageVector by lazy { lucideIcon("info", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0", "M12 16v-4", "M12 8h.01") }
+    val Mic: ImageVector by lazy { lucideIcon("mic", "M 12 19 v 3", "M 19 10 v 2 a 7 7 0 0 1 -14 0 v -2", "M 12 2 h 0 a 3 3 0 0 1 3 3 v 7 a 3 3 0 0 1 -3 3 h 0 a 3 3 0 0 1 -3 -3 v -7 a 3 3 0 0 1 3 -3 z") }
+    val MicOff: ImageVector by lazy { lucideIcon("mic-off", "M 12 19 v 3", "M 15 9.34 V 5 a 3 3 0 0 0 -5.68 -1.33", "M 16.95 16.95 A 7 7 0 0 1 5 12 v -2", "M 18.89 13.23 A 7 7 0 0 0 19 12 v -2", "m 2 2 l 20 20", "M 9 9 v 3 a 3 3 0 0 0 5.12 2.12") }
+    val Headphones: ImageVector by lazy { lucideIcon("headphones", "M 3 14 h 3 a 2 2 0 0 1 2 2 v 3 a 2 2 0 0 1 -2 2 H 5 a 2 2 0 0 1 -2 -2 v -7 a 9 9 0 0 1 18 0 v 7 a 2 2 0 0 1 -2 2 h -1 a 2 2 0 0 1 -2 -2 v -3 a 2 2 0 0 1 2 -2 h 3") }
+    val Bluetooth: ImageVector by lazy { lucideIcon("bluetooth", "m 7 7 l 10 10 l -5 5 V 2 l 5 5 L 7 17") }
+    val Volume2: ImageVector by lazy { lucideIcon("volume-2", "M 11 4.702 a 0.705 0.705 0 0 0 -1.203 -0.498 L 6.413 7.587 A 1.4 1.4 0 0 1 5.416 8 H 3 a 1 1 0 0 0 -1 1 v 6 a 1 1 0 0 0 1 1 h 2.416 a 1.4 1.4 0 0 1 0.997 0.413 l 3.383 3.384 A 0.705 0.705 0 0 0 11 19.298 z", "M 16 9 a 5 5 0 0 1 0 6", "M 19.364 18.364 a 9 9 0 0 0 0 -12.728") }
+    val VolumeX: ImageVector by lazy { lucideIcon("volume-x", "M 11 4.702 a 0.7 0.7 0 0 0 -1.203 -0.498 L 6.413 7.587 A 1.4 1.4 0 0 1 5.416 8 H 3 a 1 1 0 0 0 -1 1 v 6 a 1 1 0 0 0 1 1 h 2.416 a 1.4 1.4 0 0 1 0.997 0.413 l 3.383 3.384 A 0.7 0.7 0 0 0 11 19.298 z", "m 16.5 14.5 l 5 -5", "m 16.5 9.5 l 5 5") }
+    val Radio: ImageVector by lazy { lucideIcon("radio", "M 16.247 7.761 a 6 6 0 0 1 0 8.478", "M 19.075 4.933 a 10 10 0 0 1 0 14.134", "M 4.925 19.067 a 10 10 0 0 1 0 -14.134", "M 7.753 16.239 a 6 6 0 0 1 0 -8.478", "M 10 12 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0") }
+    val Settings: ImageVector by lazy { lucideIcon("settings", "M 9.671 4.136 a 2.34 2.34 0 0 1 4.659 0 a 2.34 2.34 0 0 0 3.319 1.915 a 2.34 2.34 0 0 1 2.33 4.033 a 2.34 2.34 0 0 0 0 3.831 a 2.34 2.34 0 0 1 -2.33 4.033 a 2.34 2.34 0 0 0 -3.319 1.915 a 2.34 2.34 0 0 1 -4.659 0 a 2.34 2.34 0 0 0 -3.32 -1.915 a 2.34 2.34 0 0 1 -2.33 -4.033 a 2.34 2.34 0 0 0 0 -3.831 A 2.34 2.34 0 0 1 6.35 6.051 a 2.34 2.34 0 0 0 3.319 -1.915", "M 9 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0") }
+    val Copy: ImageVector by lazy { lucideIcon("copy", "M 10 8 h 10 a 2 2 0 0 1 2 2 v 10 a 2 2 0 0 1 -2 2 h -10 a 2 2 0 0 1 -2 -2 v -10 a 2 2 0 0 1 2 -2 z", "M 4 16 c -1.1 0 -2 -0.9 -2 -2 V 4 c 0 -1.1 0.9 -2 2 -2 h 10 c 1.1 0 2 0.9 2 2") }
+    val QrCode: ImageVector by lazy { lucideIcon("qr-code", "M 4 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z", "M 17 3 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z", "M 4 16 h 3 a 1 1 0 0 1 1 1 v 3 a 1 1 0 0 1 -1 1 h -3 a 1 1 0 0 1 -1 -1 v -3 a 1 1 0 0 1 1 -1 z", "M 21 16 h -3 a 2 2 0 0 0 -2 2 v 3", "M 21 21 v 0.01", "M 12 7 v 3 a 2 2 0 0 1 -2 2 H 7", "M 3 12 h 0.01", "M 12 3 h 0.01", "M 12 16 v 0.01", "M 16 12 h 1", "M 21 12 v 0.01", "M 12 21 v -1") }
+    val ShieldCheck: ImageVector by lazy { lucideIcon("shield-check", "M 20 13 c 0 5 -3.5 7.5 -7.66 8.95 a 1 1 0 0 1 -0.67 -0.01 C 7.5 20.5 4 18 4 13 V 6 a 1 1 0 0 1 1 -1 c 2 0 4.5 -1.2 6.24 -2.72 a 1.17 1.17 0 0 1 1.52 0 C 14.51 3.81 17 5 19 5 a 1 1 0 0 1 1 1 z", "m 9 12 l 2 2 l 4 -4") }
+    val ShieldAlert: ImageVector by lazy { lucideIcon("shield-exclamation-point", "M 20 13 c 0 5 -3.5 7.5 -7.66 8.95 a 1 1 0 0 1 -0.67 -0.01 C 7.5 20.5 4 18 4 13 V 6 a 1 1 0 0 1 1 -1 c 2 0 4.5 -1.2 6.24 -2.72 a 1.17 1.17 0 0 1 1.52 0 C 14.51 3.81 17 5 19 5 a 1 1 0 0 1 1 1 z", "M 12 8 v 4", "M 12 16 h 0.01") }
+    val Wifi: ImageVector by lazy { lucideIcon("wifi", "M 12 20 h 0.01", "M 2 8.82 a 15 15 0 0 1 20 0", "M 5 12.859 a 10 10 0 0 1 14 0", "M 8.5 16.429 a 5 5 0 0 1 7 0") }
+    val LogOut: ImageVector by lazy { lucideIcon("log-out", "m 16 17 l 5 -5 l -5 -5", "M 21 12 H 9", "M 9 21 H 5 a 2 2 0 0 1 -2 -2 V 5 a 2 2 0 0 1 2 -2 h 4") }
+    val Users: ImageVector by lazy { lucideIcon("users", "M 16 21 v -2 a 4 4 0 0 0 -4 -4 H 6 a 4 4 0 0 0 -4 4 v 2", "M 16 3.128 a 4 4 0 0 1 0 7.744", "M 22 21 v -2 a 4 4 0 0 0 -3 -3.87", "M 5 7 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0") }
+    val SlidersHorizontal: ImageVector by lazy { lucideIcon("sliders-horizontal", "M 10 5 H 3", "M 12 19 H 3", "M 14 3 v 4", "M 16 17 v 4", "M 21 12 h -9", "M 21 19 h -5", "M 21 5 h -7", "M 8 10 v 4", "M 8 12 H 3") }
+    val Zap: ImageVector by lazy { lucideIcon("zap", "M 15.914 4 a 1.5 1.5 0 0 0 -2.474 -1.561 l -9 9 A 1.5 1.5 0 0 0 5.5 14 h 4.002 a 0.5 0.5 0 0 1 0.471 0.666 L 8.086 20 a 1.5 1.5 0 0 0 2.475 1.56 l 9 -9 A 1.5 1.5 0 0 0 18.5 10 h -3.997 a 0.5 0.5 0 0 1 -0.472 -0.667 z") }
+    val Check: ImageVector by lazy { lucideIcon("check", "M 20 6 L 9 17 l -5 -5") }
+    val ChevronRight: ImageVector by lazy { lucideIcon("chevron-right", "m 9 18 l 6 -6 l -6 -6") }
+    val Plus: ImageVector by lazy { lucideIcon("plus", "M 5 12 h 14", "M 12 5 v 14") }
+    val ArrowLeft: ImageVector by lazy { lucideIcon("arrow-left", "m 12 19 l -7 -7 l 7 -7", "M 19 12 H 5") }
+    val BatteryCharging: ImageVector by lazy { lucideIcon("battery-charging", "m 11 7 l -3 5 h 4 l -3 5", "M 14.856 6 H 16 a 2 2 0 0 1 2 2 v 8 a 2 2 0 0 1 -2 2 h -2.935", "M 22 14 v -4", "M 5.14 18 H 4 a 2 2 0 0 1 -2 -2 V 8 a 2 2 0 0 1 2 -2 h 2.936") }
+    val Share2: ImageVector by lazy { lucideIcon("share-2", "M 15 5 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0", "M 3 12 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0", "M 15 19 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0", "M 8.59 13.51 L 15.42 17.49", "M 15.41 6.51 L 8.59 10.49") }
+    val Clipboard: ImageVector by lazy { lucideIcon("clipboard", "M 9 2 h 6 a 1 1 0 0 1 1 1 v 2 a 1 1 0 0 1 -1 1 h -6 a 1 1 0 0 1 -1 -1 v -2 a 1 1 0 0 1 1 -1 z", "M 16 4 h 2 a 2 2 0 0 1 2 2 v 14 a 2 2 0 0 1 -2 2 H 6 a 2 2 0 0 1 -2 -2 V 6 a 2 2 0 0 1 2 -2 h 2") }
+    val Smartphone: ImageVector by lazy { lucideIcon("smartphone", "M 8 2 h 8 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -8 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 z", "M 12 18 h 0.01") }
+    val Speaker: ImageVector by lazy { lucideIcon("speaker", "M 6 2 h 12 a 2 2 0 0 1 2 2 v 16 a 2 2 0 0 1 -2 2 h -12 a 2 2 0 0 1 -2 -2 v -16 a 2 2 0 0 1 2 -2 z", "M 12 6 h 0.01", "M 8 14 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0", "M 12 14 h 0.01") }
+    val Info: ImageVector by lazy { lucideIcon("info", "M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0", "M 12 16 v -4", "M 12 8 h 0.01") }
 }

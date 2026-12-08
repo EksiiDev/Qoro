@@ -2,9 +2,9 @@
 //! 15s adaptive keepalive, automatic WSS/TCP audio fallback, and exponential reconnect.
 
 use std::collections::HashMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Once};
 use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
@@ -19,6 +19,17 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::cues::CueKind;
 use crate::error::CoreError;
+
+static TLS_PROVIDER_INIT: Once = Once::new();
+
+/// Installs the `ring` rustls `CryptoProvider` once per process so `wss://`
+/// connections never panic on Android, iOS, or desktop.
+#[allow(deprecated)]
+pub fn ensure_tls_provider() {
+    TLS_PROVIDER_INIT.call_once(|| {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+}
 
 const KEEPALIVE_IDLE_SECS: u64 = 15;
 const UDP_PROBE_TIMEOUT_MS: u64 = 1500;
@@ -118,56 +129,143 @@ fn is_loopback_host(host: &str) -> bool {
     matches!(host, "127.0.0.1" | "localhost" | "::1")
 }
 
+fn validate_authority(authority: &str) -> Result<String, CoreError> {
+    if authority.is_empty()
+        || !authority.is_ascii()
+        || authority
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '@' | '?' | '#' | '\\'))
+    {
+        return Err(CoreError::InvalidConfig(
+            "Gecersiz sunucu adresi: ornek 'ses.domain.com'".into(),
+        ));
+    }
+
+    let (host, port_str) = if let Some(rest) = authority.strip_prefix('[') {
+        let Some(end) = rest.find(']') else {
+            return Err(CoreError::InvalidConfig(
+                "Gecersiz IPv6 sunucu adresi".into(),
+            ));
+        };
+        let ipv6 = &rest[..end];
+        let after = &rest[end + 1..];
+        let port = if after.is_empty() {
+            None
+        } else if let Some(p) = after.strip_prefix(':') {
+            Some(p)
+        } else {
+            return Err(CoreError::InvalidConfig("Gecersiz IPv6 port bicimi".into()));
+        };
+        (ipv6.to_string(), port)
+    } else if let Some((h, p)) = authority.split_once(':') {
+        if p.contains(':') {
+            return Err(CoreError::InvalidConfig(
+                "IPv6 adresleri koseli parantez icinde yazilmalidir".into(),
+            ));
+        }
+        (h.to_string(), Some(p))
+    } else {
+        (authority.to_string(), None)
+    };
+
+    if let Some(p) = port_str {
+        let port: u16 = p
+            .parse()
+            .map_err(|_| CoreError::InvalidConfig("Gecersiz port numarasi".into()))?;
+        if port == 0 {
+            return Err(CoreError::InvalidConfig(
+                "Port numarasi 1-65535 arasinda olmalidir".into(),
+            ));
+        }
+    }
+
+    if host.is_empty() || host.len() > 253 {
+        return Err(CoreError::InvalidConfig("Gecersiz sunucu alan adi".into()));
+    }
+
+    if host.parse::<IpAddr>().is_err() {
+        let valid_dns = host.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        });
+        if !valid_dns {
+            return Err(CoreError::InvalidConfig(
+                "Gecersiz sunucu adresi: alan adi veya IP girin (ornek: ses.domain.com)".into(),
+            ));
+        }
+    }
+
+    Ok(host)
+}
+
 /// Parses server input (`"voice.example.com"`, `"127.0.0.1:18080"`, `"wss://host/ws"`)
 /// into `(ws_url, udp_host)`. Rejects plaintext WebSocket for non-loopback hosts.
 pub fn resolve_endpoints(server_input: &str) -> Result<(String, String), CoreError> {
     let trimmed = server_input.trim();
     if trimmed.is_empty() {
+        return Err(CoreError::InvalidConfig("Sunucu adresi bos olamaz".into()));
+    }
+    if !trimmed.is_ascii() || trimmed.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err(CoreError::InvalidConfig(
-            "server address cannot be empty".into(),
+            "Gecersiz sunucu adresi: bosluk veya gecersiz karakter iceremez".into(),
         ));
     }
-    if let Some(no_scheme) = trimmed.strip_prefix("wss://") {
+
+    if let Some(no_scheme) = trimmed
+        .strip_prefix("wss://")
+        .or_else(|| trimmed.strip_prefix("https://"))
+    {
         let authority = no_scheme.split('/').next().unwrap_or(no_scheme);
-        let host = extract_host(authority);
+        let host = validate_authority(authority)?;
         let ws_url = if no_scheme.contains('/') {
-            trimmed.to_string()
+            format!("wss://{no_scheme}")
         } else {
-            format!("{trimmed}/ws")
+            format!("wss://{no_scheme}/ws")
         };
         return Ok((ws_url, host));
     }
+
     if let Some(no_scheme) = trimmed
         .strip_prefix("ws")
         .and_then(|s| s.strip_prefix("://"))
+        .or_else(|| trimmed.strip_prefix("http://"))
     {
         let authority = no_scheme.split('/').next().unwrap_or(no_scheme);
-        let host = extract_host(authority);
+        let host = validate_authority(authority)?;
         if !is_loopback_host(&host) {
             return Err(CoreError::InvalidConfig(
-                "plaintext WebSocket is only allowed for localhost loopback".into(),
+                "Uzak sunucular icin guvenli baglanti (wss://) zorunludur".into(),
             ));
         }
+        let local_scheme = "ws";
         let ws_url = if no_scheme.contains('/') {
-            trimmed.to_string()
+            format!("{local_scheme}://{no_scheme}")
         } else {
-            format!("{trimmed}/ws")
+            format!("{local_scheme}://{no_scheme}/ws")
         };
         return Ok((ws_url, host));
     }
 
-    let host = extract_host(trimmed);
-    let scheme = if is_loopback_host(&host) { "ws" } else { "wss" };
-    Ok((format!("{scheme}://{trimmed}/ws"), host))
-}
-
-fn extract_host(authority: &str) -> String {
-    if let Some(rest) = authority.strip_prefix('[') {
-        if let Some(end) = rest.find(']') {
-            return rest[..end].to_string();
-        }
+    if trimmed.contains("://") {
+        return Err(CoreError::InvalidConfig(
+            "Desteklenmeyen adres protokolu (ornek: ses.domain.com)".into(),
+        ));
     }
-    authority.split(':').next().unwrap_or(authority).to_string()
+
+    let authority = trimmed.split('/').next().unwrap_or(trimmed);
+    let host = validate_authority(authority)?;
+    let scheme = if is_loopback_host(&host) { "ws" } else { "wss" };
+    let ws_url = if trimmed.contains('/') {
+        format!("{scheme}://{trimmed}")
+    } else {
+        format!("{scheme}://{trimmed}/ws")
+    };
+    Ok((ws_url, host))
 }
 
 /// Runs the transport loop with automatic reconnection until `Disconnect` is received.
@@ -183,10 +281,15 @@ pub async fn run_transport_loop(
     mut cmd_rx: mpsc::Receiver<TransportCommand>,
     event_tx: mpsc::UnboundedSender<TransportEvent>,
 ) {
+    ensure_tls_provider();
+
     let (ws_url, udp_host) = match resolve_endpoints(&server_addr) {
         Ok(pair) => pair,
         Err(e) => {
             let _ = event_tx.send(TransportEvent::Error(e.to_string()));
+            let _ = event_tx.send(TransportEvent::TransportModeChanged(
+                TransportMode::Disconnected,
+            ));
             let _ = event_tx.send(TransportEvent::ConnectionStateChanged(
                 ConnectionState::Disconnected,
                 e.to_string(),
@@ -197,21 +300,21 @@ pub async fn run_transport_loop(
 
     let mut current_action = initial_action;
     let mut backoff_secs = 1u64;
-    let mut is_reconnect = false;
+    let mut ever_connected = false;
     let start_instant = Instant::now();
 
     loop {
-        let state = if is_reconnect {
+        let state = if ever_connected {
             ConnectionState::Reconnecting
         } else {
             ConnectionState::Connecting
         };
         let _ = event_tx.send(TransportEvent::ConnectionStateChanged(
             state,
-            if is_reconnect {
-                "Reconnecting...".to_string()
+            if ever_connected {
+                "Yeniden baglaniliyor...".to_string()
             } else {
-                "Connecting...".to_string()
+                "Sunucuya baglaniliyor...".to_string()
             },
         ));
         let _ = event_tx.send(TransportEvent::TransportModeChanged(
@@ -223,7 +326,7 @@ pub async fn run_transport_loop(
             &udp_host,
             &server_secret,
             &mut current_action,
-            is_reconnect,
+            &mut ever_connected,
             start_instant,
             &ui_visible,
             &metrics,
@@ -240,7 +343,7 @@ pub async fn run_transport_loop(
                 ));
                 let _ = event_tx.send(TransportEvent::ConnectionStateChanged(
                     ConnectionState::Disconnected,
-                    "Disconnected".to_string(),
+                    "Baglanti kesildi".to_string(),
                 ));
                 return;
             }
@@ -256,8 +359,21 @@ pub async fn run_transport_loop(
                 return;
             }
             SessionExit::TransientDrop(reason) => {
+                // If initial connection never succeeded (wrong address, server offline, DNS failure),
+                // report the error cleanly instead of looping forever.
+                if !ever_connected {
+                    let _ = event_tx.send(TransportEvent::Error(reason.clone()));
+                    let _ = event_tx.send(TransportEvent::TransportModeChanged(
+                        TransportMode::Disconnected,
+                    ));
+                    let _ = event_tx.send(TransportEvent::ConnectionStateChanged(
+                        ConnectionState::Disconnected,
+                        reason,
+                    ));
+                    return;
+                }
+
                 tracing::warn!("transport dropped: {reason}; retrying in {backoff_secs}s");
-                is_reconnect = true;
                 // Drain stale outbound audio while disconnected
                 while outbound_audio_rx.try_recv().is_ok() {}
                 let sleep = tokio::time::sleep(Duration::from_secs(backoff_secs));
@@ -268,7 +384,7 @@ pub async fn run_transport_loop(
                         cmd = cmd_rx.recv() => {
                             if matches!(cmd, Some(TransportCommand::Disconnect) | None) {
                                 let _ = event_tx.send(TransportEvent::TransportModeChanged(TransportMode::Disconnected));
-                                let _ = event_tx.send(TransportEvent::ConnectionStateChanged(ConnectionState::Disconnected, "Disconnected".to_string()));
+                                let _ = event_tx.send(TransportEvent::ConnectionStateChanged(ConnectionState::Disconnected, "Baglanti kesildi".to_string()));
                                 return;
                             }
                         }
@@ -302,7 +418,7 @@ async fn run_single_session(
     udp_host: &str,
     server_secret: &str,
     current_action: &mut RoomAction,
-    is_reconnect: bool,
+    ever_connected: &mut bool,
     start_instant: Instant,
     ui_visible: &Arc<AtomicBool>,
     metrics: &Arc<NetworkMetrics>,
@@ -311,10 +427,25 @@ async fn run_single_session(
     cmd_rx: &mut mpsc::Receiver<TransportCommand>,
     event_tx: &mpsc::UnboundedSender<TransportEvent>,
 ) -> SessionExit {
-    let Ok(Ok((ws_stream, _))) =
-        tokio::time::timeout(Duration::from_secs(8), connect_async(ws_url)).await
-    else {
-        return SessionExit::TransientDrop("WebSocket connect failed or timed out".into());
+    let is_reconnect = *ever_connected;
+    let ws_stream = tokio::select! {
+        res = tokio::time::timeout(Duration::from_secs(8), connect_async(ws_url)) => {
+            match res {
+                Ok(Ok((stream, _))) => stream,
+                Ok(Err(e)) => {
+                    return SessionExit::TransientDrop(format!("Sunucuya baglanilamadi: {e}"));
+                }
+                Err(_) => {
+                    return SessionExit::TransientDrop("Sunucu yanit vermedi (zaman asimi)".into());
+                }
+            }
+        }
+        cmd = cmd_rx.recv() => {
+            if matches!(cmd, Some(TransportCommand::Disconnect) | None) {
+                return SessionExit::UserDisconnected;
+            }
+            return SessionExit::TransientDrop("Baglanti iptal edildi".into());
+        }
     };
     let (mut ws_sink, mut ws_stream) = ws_stream.split();
 
@@ -324,10 +455,20 @@ async fn run_single_session(
     })
     .unwrap_or_default();
     if ws_sink.send(Message::Text(auth_json.into())).await.is_err() {
-        return SessionExit::TransientDrop("failed to send Authenticate".into());
+        return SessionExit::TransientDrop("Kimlik dogrulama gonderilemedi".into());
     }
 
-    match read_ws_control(&mut ws_stream).await {
+    let auth_reply = tokio::select! {
+        reply = read_ws_control(&mut ws_stream) => reply,
+        cmd = cmd_rx.recv() => {
+            if matches!(cmd, Some(TransportCommand::Disconnect) | None) {
+                let _ = ws_sink.close().await;
+                return SessionExit::UserDisconnected;
+            }
+            Err("Baglanti iptal edildi".into())
+        }
+    };
+    match auth_reply {
         Ok(ServerControlMsg::Authenticated { .. }) => {}
         Ok(ServerControlMsg::Error { code, message }) => {
             if code == "unauthorized" || code == "unauthenticated" {
@@ -336,7 +477,7 @@ async fn run_single_session(
             return SessionExit::TransientDrop(message);
         }
         Ok(other) => {
-            return SessionExit::TransientDrop(format!("unexpected auth reply: {other:?}"));
+            return SessionExit::TransientDrop(format!("Beklenmeyen sunucu yaniti: {other:?}"));
         }
         Err(e) => return SessionExit::TransientDrop(e),
     }
@@ -364,42 +505,53 @@ async fn run_single_session(
     };
     let room_json = serde_json::to_string(&room_cmd).unwrap_or_default();
     if ws_sink.send(Message::Text(room_json.into())).await.is_err() {
-        return SessionExit::TransientDrop("failed to send Create/Join room".into());
+        return SessionExit::TransientDrop("Oda istegi gonderilemedi".into());
     }
 
-    let (room_code, self_peer_id, session_id, key, salt, udp_port, peers) =
-        match read_ws_control(&mut ws_stream).await {
-            Ok(ServerControlMsg::RoomJoined {
-                room_code,
-                peer_id,
-                session_id,
-                session_key_hex,
-                session_salt_hex,
-                udp_port,
-                peers,
-            }) => {
-                let Ok(key_vec) = hex::decode(&session_key_hex) else {
-                    return SessionExit::TransientDrop("invalid session key hex".into());
-                };
-                let Ok(salt_vec) = hex::decode(&session_salt_hex) else {
-                    return SessionExit::TransientDrop("invalid session salt hex".into());
-                };
-                let (Ok(key), Ok(salt)) = (key_vec.try_into(), salt_vec.try_into()) else {
-                    return SessionExit::TransientDrop("invalid session key length".into());
-                };
-                (room_code, peer_id, session_id, key, salt, udp_port, peers)
+    let join_reply = tokio::select! {
+        reply = read_ws_control(&mut ws_stream) => reply,
+        cmd = cmd_rx.recv() => {
+            if matches!(cmd, Some(TransportCommand::Disconnect) | None) {
+                let _ = ws_sink.close().await;
+                return SessionExit::UserDisconnected;
             }
-            Ok(ServerControlMsg::Error { code, message }) => {
-                if code == "invalid_pin" || code == "room_not_found" || code == "room_full" {
-                    return SessionExit::FatalAuthError(message);
-                }
-                return SessionExit::TransientDrop(message);
+            Err("Baglanti iptal edildi".into())
+        }
+    };
+    let (room_code, self_peer_id, session_id, key, salt, udp_port, peers) = match join_reply {
+        Ok(ServerControlMsg::RoomJoined {
+            room_code,
+            peer_id,
+            session_id,
+            session_key_hex,
+            session_salt_hex,
+            udp_port,
+            peers,
+        }) => {
+            let Ok(key_vec) = hex::decode(&session_key_hex) else {
+                return SessionExit::TransientDrop("invalid session key hex".into());
+            };
+            let Ok(salt_vec) = hex::decode(&session_salt_hex) else {
+                return SessionExit::TransientDrop("invalid session salt hex".into());
+            };
+            let (Ok(key), Ok(salt)) = (key_vec.try_into(), salt_vec.try_into()) else {
+                return SessionExit::TransientDrop("invalid session key length".into());
+            };
+            (room_code, peer_id, session_id, key, salt, udp_port, peers)
+        }
+        Ok(ServerControlMsg::Error { code, message }) => {
+            if code == "invalid_pin" || code == "room_not_found" || code == "room_full" {
+                return SessionExit::FatalAuthError(message);
             }
-            Ok(other) => {
-                return SessionExit::TransientDrop(format!("unexpected join reply: {other:?}"));
-            }
-            Err(e) => return SessionExit::TransientDrop(e),
-        };
+            return SessionExit::TransientDrop(message);
+        }
+        Ok(other) => {
+            return SessionExit::TransientDrop(format!("Beklenmeyen oda yaniti: {other:?}"));
+        }
+        Err(e) => return SessionExit::TransientDrop(e),
+    };
+
+    *ever_connected = true;
 
     // If we created a room and later reconnect, re-join the created room code automatically
     if let RoomAction::Create {

@@ -151,9 +151,11 @@ fun RoomScreen(
                             tint = if (copiedCode) QoroColors.VoiceSage else QoroColors.TextSecondary,
                             onClick = {
                                 val invite = QoroSessionHolder.currentInviteUri() ?: roomCode
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("Qoro Davet", invite))
-                                copiedCode = true
+                                runCatching {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(ClipData.newPlainText("Qoro Davet", invite))
+                                    copiedCode = true
+                                }
                             },
                         )
                         QoroIconAction(
@@ -547,8 +549,9 @@ private fun PeerGroupedRow(
         }
 
         if (!isSelf) {
+            val safeVolume = if (volume.isFinite()) volume.coerceIn(0f, 200f) else 100f
             Slider(
-                value = volume,
+                value = safeVolume,
                 onValueChange = onVolumeChange,
                 valueRange = 0f..200f,
                 modifier = Modifier

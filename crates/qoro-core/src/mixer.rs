@@ -46,11 +46,17 @@ impl RoomMixer {
         }
     }
 
+    fn ensure_peer_mut(&mut self, peer_id: u16) -> Option<&mut PeerAudioChannel> {
+        if !self.peers.contains_key(&peer_id) {
+            let ch = PeerAudioChannel::new(self.max_frame_samples)?;
+            self.peers.insert(peer_id, ch);
+        }
+        self.peers.get_mut(&peer_id)
+    }
+
     /// Registers a peer channel.
     pub fn add_peer(&mut self, peer_id: u16) {
-        self.peers.entry(peer_id).or_insert_with(|| {
-            PeerAudioChannel::new(self.max_frame_samples).expect("opus decoder")
-        });
+        let _ = self.ensure_peer_mut(peer_id);
     }
 
     /// Removes a peer channel when they leave the room.
@@ -66,20 +72,18 @@ impl RoomMixer {
     /// Sets per-peer output volume (`0.0..=2.0`, i.e., 0% to 200%).
     pub fn set_peer_volume(&mut self, peer_id: u16, gain: f32) {
         let clamped = gain.clamp(0.0, 2.0);
-        let entry = self.peers.entry(peer_id).or_insert_with(|| {
-            PeerAudioChannel::new(self.max_frame_samples).expect("opus decoder")
-        });
-        entry.gain = clamped;
+        if let Some(entry) = self.ensure_peer_mut(peer_id) {
+            entry.gain = clamped;
+        }
     }
 
     /// Mutes/unmutes a specific peer; muted peers skip Opus decode completely (0% CPU).
     pub fn set_peer_muted(&mut self, peer_id: u16, muted: bool) {
-        let entry = self.peers.entry(peer_id).or_insert_with(|| {
-            PeerAudioChannel::new(self.max_frame_samples).expect("opus decoder")
-        });
-        entry.muted = muted;
-        if muted {
-            entry.jitter.clear();
+        if let Some(entry) = self.ensure_peer_mut(peer_id) {
+            entry.muted = muted;
+            if muted {
+                entry.jitter.clear();
+            }
         }
     }
 
@@ -104,9 +108,9 @@ impl RoomMixer {
         has_fec: bool,
         payload: Vec<u8>,
     ) {
-        let ch = self.peers.entry(peer_id).or_insert_with(|| {
-            PeerAudioChannel::new(self.max_frame_samples).expect("opus decoder")
-        });
+        let Some(ch) = self.ensure_peer_mut(peer_id) else {
+            return;
+        };
         if ch.muted {
             return;
         }

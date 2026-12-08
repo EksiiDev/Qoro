@@ -21,15 +21,20 @@ pub struct SoftwareAec {
 }
 
 impl SoftwareAec {
-    /// Creates a new software AEC instance.
-    pub fn new(enabled: bool) -> Result<Self, CoreError> {
-        let mut s = Self {
+    /// Creates a disabled software AEC instance that cannot fail.
+    pub fn disabled() -> Self {
+        Self {
             enabled: false,
             pipeline: None,
             render_pending: VecDeque::with_capacity(TEN_MS_SAMPLES * 4),
             tmp_in: [0.0; TEN_MS_SAMPLES],
             tmp_out: [0.0; TEN_MS_SAMPLES],
-        };
+        }
+    }
+
+    /// Creates a new software AEC instance.
+    pub fn new(enabled: bool) -> Result<Self, CoreError> {
+        let mut s = Self::disabled();
         s.set_enabled(enabled)?;
         Ok(s)
     }

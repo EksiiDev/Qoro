@@ -9,12 +9,15 @@ struct VadMeterBar: View {
     var showReadout: Bool = false
     var barHeight: CGFloat = 4
 
+    private var safeRms: Float { rmsDb.isFinite ? rmsDb : -96.0 }
+    private var safeThreshold: Float { thresholdDb.isFinite ? thresholdDb : -42.0 }
+
     private var normLevel: CGFloat {
-        CGFloat(min(max((rmsDb + 72.0) / 72.0, 0.0), 1.0))
+        CGFloat(min(max((safeRms + 72.0) / 72.0, 0.0), 1.0))
     }
 
     private var normThreshold: CGFloat {
-        CGFloat(min(max((thresholdDb + 72.0) / 72.0, 0.04), 0.96))
+        CGFloat(min(max((safeThreshold + 72.0) / 72.0, 0.04), 0.96))
     }
 
     private var fillColor: Color {
@@ -27,11 +30,11 @@ struct VadMeterBar: View {
         VStack(spacing: 6) {
             if showReadout {
                 HStack {
-                    Text(muted ? "Mikrofon kapalı" : "\(Int(rmsDb)) dB")
+                    Text(muted ? "Mikrofon kapalı" : "\(Int(safeRms)) dB")
                         .font(.caption.monospacedDigit())
                         .foregroundColor(speaking && !muted ? QoroColors.voiceSage : QoroColors.textSecondary)
                     Spacer()
-                    Text("Eşik \(Int(thresholdDb)) dB")
+                    Text("Eşik \(Int(safeThreshold)) dB")
                         .font(.caption.monospacedDigit())
                         .foregroundColor(QoroColors.textMuted)
                 }

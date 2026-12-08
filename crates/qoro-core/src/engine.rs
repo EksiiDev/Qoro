@@ -1,7 +1,7 @@
 //! UniFFI control surface and audio worker orchestration for `QoroEngine`.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -17,8 +17,8 @@ use crate::error::CoreError;
 use crate::ffi_audio::EngineAudioBridge;
 use crate::mixer::RoomMixer;
 use crate::transport::{
-    run_transport_loop, ConnectionState, InboundAudioPacket, NetworkMetrics, OutboundAudioPacket,
-    RoomAction, TransportCommand, TransportEvent, TransportMode,
+    ensure_tls_provider, run_transport_loop, ConnectionState, InboundAudioPacket, NetworkMetrics,
+    OutboundAudioPacket, RoomAction, TransportCommand, TransportEvent, TransportMode,
 };
 use crate::vad::{TalkMode, VadProcessor};
 
@@ -175,6 +175,7 @@ pub struct QoroEngine {
     outbound_audio_tx: Arc<Mutex<Option<mpsc::Sender<OutboundAudioPacket>>>>,
     inbound_audio_queue: Arc<Mutex<Vec<InboundAudioPacket>>>,
     transport_cmd_tx: Mutex<Option<mpsc::Sender<TransportCommand>>>,
+    session_gen: Arc<AtomicU64>,
     runtime: tokio::runtime::Runtime,
     audio_thread: Mutex<Option<std::thread::JoinHandle<()>>>,
 }
@@ -184,6 +185,15 @@ impl QoroEngine {
     /// Creates a new engine instance and allocates its lock-free C-ABI audio bridge.
     #[uniffi::constructor]
     pub fn new(settings: AudioSettings) -> Result<Self, CoreError> {
+        ensure_tls_provider();
+
+        let encoder = RustyOpusEncoder::new(
+            (settings.bitrate_kbps.clamp(12, 96) * 1000) as i32,
+            i32::from(settings.complexity.min(10)),
+            settings.fec_enabled,
+            settings.dtx_enabled,
+        )?;
+
         let bridge = EngineAudioBridge::allocate()?;
         let audio_handle = bridge.handle;
 
@@ -216,13 +226,14 @@ impl QoroEngine {
 
         let thread_handle = spawn_audio_worker(
             bridge,
+            encoder,
             settings,
             Arc::clone(&shared),
             Arc::clone(&callback),
             audio_cmd_rx,
             Arc::clone(&outbound_audio_tx),
             Arc::clone(&inbound_audio_queue),
-        );
+        )?;
 
         Ok(Self {
             audio_handle,
@@ -232,6 +243,7 @@ impl QoroEngine {
             outbound_audio_tx,
             inbound_audio_queue,
             transport_cmd_tx: Mutex::new(None),
+            session_gen: Arc::new(AtomicU64::new(0)),
             runtime,
             audio_thread: Mutex::new(Some(thread_handle)),
         })
@@ -292,6 +304,7 @@ impl QoroEngine {
 
     /// Disconnects gracefully from the active room and server.
     pub fn leave_room(&self) {
+        self.session_gen.fetch_add(1, Ordering::SeqCst);
         if let Ok(mut tx_guard) = self.transport_cmd_tx.lock() {
             if let Some(tx) = tx_guard.take() {
                 let _ = tx.try_send(TransportCommand::Disconnect);
@@ -402,6 +415,7 @@ impl QoroEngine {
         action: RoomAction,
     ) -> Result<(), CoreError> {
         self.leave_room();
+        let my_gen = self.session_gen.fetch_add(1, Ordering::SeqCst) + 1;
 
         let (out_tx, out_rx) = mpsc::channel::<OutboundAudioPacket>(32);
         let (cmd_tx, cmd_rx) = mpsc::channel::<TransportCommand>(32);
@@ -420,6 +434,7 @@ impl QoroEngine {
         let ui_visible = Arc::clone(&self.shared.ui_visible);
         let metrics = Arc::clone(&self.shared.network_metrics);
         let inbound = Arc::clone(&self.inbound_audio_queue);
+        let session_gen = Arc::clone(&self.session_gen);
 
         self.runtime.spawn(async move {
             run_transport_loop(
@@ -438,6 +453,9 @@ impl QoroEngine {
 
         self.runtime.spawn(async move {
             while let Some(evt) = evt_rx.recv().await {
+                if session_gen.load(Ordering::SeqCst) != my_gen {
+                    break;
+                }
                 dispatch_transport_event(evt, &shared, &callback, &audio_cmd_tx);
             }
         });
@@ -651,29 +669,25 @@ fn emit_snapshot(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn spawn_audio_worker(
     mut bridge: EngineAudioBridge,
+    mut encoder: RustyOpusEncoder,
     mut settings: AudioSettings,
     shared: Arc<SharedEngineState>,
     callback: Arc<Mutex<Option<Arc<dyn EngineEventCallback>>>>,
     mut cmd_rx: mpsc::UnboundedReceiver<EngineAudioCmd>,
     outbound_tx_slot: Arc<Mutex<Option<mpsc::Sender<OutboundAudioPacket>>>>,
     inbound_queue: Arc<Mutex<Vec<InboundAudioPacket>>>,
-) -> std::thread::JoinHandle<()> {
+) -> Result<std::thread::JoinHandle<()>, CoreError> {
     std::thread::Builder::new()
         .name("qoro-dsp".to_string())
         .spawn(move || {
-            let mut encoder = RustyOpusEncoder::new(
-                (settings.bitrate_kbps * 1000) as i32,
-                i32::from(settings.complexity),
-                settings.fec_enabled,
-                settings.dtx_enabled,
-            )
-            .expect("opus encoder init");
-
             let mut vad = VadProcessor::new();
-            let mut aec =
-                SoftwareAec::new(settings.software_aec_enabled).expect("software aec init");
+            let mut aec = SoftwareAec::new(settings.software_aec_enabled).unwrap_or_else(|e| {
+                tracing::warn!("software AEC init fallback: {e}");
+                SoftwareAec::disabled()
+            });
             let mut enhancer = MicEnhancer::new(settings.mic_enhancer_enabled);
             let mut mixer = RoomMixer::new(FRAME_40MS_SAMPLES, settings.audio_cues_enabled);
 
@@ -865,7 +879,7 @@ fn spawn_audio_worker(
                 std::thread::sleep(Duration::from_millis(5));
             }
         })
-        .expect("spawn qoro-dsp worker")
+        .map_err(|e| CoreError::Network(format!("spawn qoro-dsp worker failed: {e}")))
 }
 
 /// Parses a `qoro://join?...` invitation link for mobile UI.

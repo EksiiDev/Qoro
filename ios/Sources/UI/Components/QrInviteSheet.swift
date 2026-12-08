@@ -80,6 +80,7 @@ struct QrInviteSheet: View {
     }
 
     private func generateQrImage(from string: String) -> UIImage? {
+        guard !string.isEmpty else { return nil }
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(string.utf8)
         filter.correctionLevel = "M"

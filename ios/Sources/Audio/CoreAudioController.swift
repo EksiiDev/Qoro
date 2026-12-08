@@ -7,23 +7,37 @@ import qoro_coreFFI
 /// Calls C-ABI `qoro_push_capture_pcm` / `qoro_pull_playback_pcm` inside real-time
 /// audio render callbacks with zero Swift ARC allocations.
 final class CoreAudioController {
+    private static let maxCaptureFrames = 4096
+
     private let lock = NSLock()
     private var audioUnit: AudioComponentInstance?
     private var engineHandle: UInt64 = 0
     private var activeProfile: AudioProfile = .speakerSafeGame
-    private var captureScratch = [Int16](repeating: 0, count: 4096)
+    private let captureScratch: UnsafeMutablePointer<Int16>
     private var routeObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
     var onRouteChanged: (() -> Void)?
 
     init() {
+        captureScratch = UnsafeMutablePointer<Int16>.allocate(capacity: Self.maxCaptureFrames)
+        captureScratch.initialize(repeating: 0, count: Self.maxCaptureFrames)
+
         let nc = NotificationCenter.default
         routeObserver = nc.addObserver(
             forName: AVAudioSession.routeChangeNotification,
             object: AVAudioSession.sharedInstance(),
             queue: .main
-        ) { [weak self] _ in
-            self?.onRouteChanged?()
+        ) { [weak self] note in
+            // Only react to genuine hardware plug/unplug events — ignore .categoryChange / .override
+            // emitted by our own AVAudioSession.setCategory() calls to prevent re-entrancy loops.
+            guard let info = note.userInfo,
+                  let rawReason = info[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  let reason = AVAudioSession.RouteChangeReason(rawValue: rawReason) else {
+                return
+            }
+            if reason == .newDeviceAvailable || reason == .oldDeviceUnavailable {
+                self?.onRouteChanged?()
+            }
         }
         interruptionObserver = nc.addObserver(
             forName: AVAudioSession.interruptionNotification,
@@ -38,6 +52,8 @@ final class CoreAudioController {
         stop()
         if let obs = routeObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = interruptionObserver { NotificationCenter.default.removeObserver(obs) }
+        captureScratch.deinitialize(count: Self.maxCaptureFrames)
+        captureScratch.deallocate()
     }
 
     func start(engineHandle: UInt64, profile: AudioProfile) throws {
@@ -45,11 +61,13 @@ final class CoreAudioController {
         defer { lock.unlock() }
 
         stopLocked()
-        self.engineHandle = engineHandle
         self.activeProfile = profile
 
         try configureAudioSession(profile: profile)
         try setupAudioUnit(profile: profile)
+
+        // Publish handle right before starting audio callbacks
+        self.engineHandle = engineHandle
 
         if let unit = audioUnit {
             let status = AudioOutputUnitStart(unit)
@@ -67,19 +85,20 @@ final class CoreAudioController {
     }
 
     private func stopLocked() {
+        // Zero handle first so any in-flight callback immediately stops pushing/pulling PCM
+        engineHandle = 0
         if let unit = audioUnit {
             AudioOutputUnitStop(unit)
             AudioUnitUninitialize(unit)
             AudioComponentInstanceDispose(unit)
             audioUnit = nil
         }
-        engineHandle = 0
     }
 
     private func configureAudioSession(profile: AudioProfile) throws {
         let session = AVAudioSession.sharedInstance()
-        try session.setPreferredSampleRate(48_000)
-        try session.setPreferredIOBufferDuration(0.020)
+        try? session.setPreferredSampleRate(48_000)
+        try? session.setPreferredIOBufferDuration(0.020)
 
         var mode: AVAudioSession.Mode = .default
         var options: AVAudioSession.CategoryOptions = [.mixWithOthers]
@@ -118,7 +137,13 @@ final class CoreAudioController {
             options = [.allowBluetooth, .mixWithOthers]
         }
 
-        try session.setCategory(.playAndRecord, mode: mode, options: options)
+        do {
+            try session.setCategory(.playAndRecord, mode: mode, options: options)
+        } catch {
+            // Graceful fallback if an iOS 26+ option is rejected by the active headset/route
+            preferBuiltInMic = true
+            try session.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP, .defaultToSpeaker, .mixWithOthers])
+        }
 
         if preferBuiltInMic,
            let builtInMic = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
@@ -152,8 +177,16 @@ final class CoreAudioController {
         self.audioUnit = unit
 
         var enableIO: UInt32 = 1
-        AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &enableIO, 4)
-        AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &enableIO, 4)
+        var status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &enableIO, 4)
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
+        status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &enableIO, 4)
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
 
         var asbd = AudioStreamBasicDescription(
             mSampleRate: 48_000.0,
@@ -167,8 +200,16 @@ final class CoreAudioController {
             mReserved: 0
         )
 
-        AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &asbd, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
-        AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &asbd, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
+        status = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &asbd, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
+        status = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &asbd, UInt32(MemoryLayout<AudioStreamBasicDescription>.size))
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
 
         if useVoiceProcessing {
             if #available(iOS 17.0, *) {
@@ -193,7 +234,7 @@ final class CoreAudioController {
             inputProc: qoroInputCallback,
             inputProcRefCon: selfPtr
         )
-        AudioUnitSetProperty(
+        status = AudioUnitSetProperty(
             unit,
             kAudioOutputUnitProperty_SetInputCallback,
             kAudioUnitScope_Global,
@@ -201,12 +242,16 @@ final class CoreAudioController {
             &inputCb,
             UInt32(MemoryLayout<AURenderCallbackStruct>.size)
         )
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
 
         var renderCb = AURenderCallbackStruct(
             inputProc: qoroRenderCallback,
             inputProcRefCon: selfPtr
         )
-        AudioUnitSetProperty(
+        status = AudioUnitSetProperty(
             unit,
             kAudioUnitProperty_SetRenderCallback,
             kAudioUnitScope_Input,
@@ -214,6 +259,10 @@ final class CoreAudioController {
             &renderCb,
             UInt32(MemoryLayout<AURenderCallbackStruct>.size)
         )
+        guard status == noErr else {
+            stopLocked()
+            throw NSError(domain: "QoroCoreAudio", code: Int(status))
+        }
 
         let initStatus = AudioUnitInitialize(unit)
         guard initStatus == noErr else {
@@ -229,8 +278,10 @@ final class CoreAudioController {
             return
         }
         if type == .ended {
+            lock.lock()
             let handle = engineHandle
             let profile = activeProfile
+            lock.unlock()
             if handle != 0 {
                 try? start(engineHandle: handle, profile: profile)
             }
@@ -245,26 +296,24 @@ final class CoreAudioController {
     ) -> OSStatus {
         guard let unit = audioUnit, engineHandle != 0 else { return noErr }
         let frames = Int(inNumberFrames)
-        if frames <= 0 || frames > captureScratch.count {
+        if frames <= 0 || frames > Self.maxCaptureFrames {
             return noErr
         }
 
         let handle = engineHandle
-        return captureScratch.withUnsafeMutableBytes { rawBuf -> OSStatus in
-            var abl = AudioBufferList(
-                mNumberBuffers: 1,
-                mBuffers: AudioBuffer(
-                    mNumberChannels: 1,
-                    mDataByteSize: UInt32(frames * MemoryLayout<Int16>.size),
-                    mData: rawBuf.baseAddress
-                )
+        var abl = AudioBufferList(
+            mNumberBuffers: 1,
+            mBuffers: AudioBuffer(
+                mNumberChannels: 1,
+                mDataByteSize: UInt32(frames * MemoryLayout<Int16>.size),
+                mData: UnsafeMutableRawPointer(captureScratch)
             )
-            let status = AudioUnitRender(unit, ioActionFlags, inTimeStamp, inBusNumber, inNumberFrames, &abl)
-            if status == noErr, let ptr = rawBuf.baseAddress?.assumingMemoryBound(to: Int16.self) {
-                qoro_push_capture_pcm(handle, ptr, frames)
-            }
-            return status
+        )
+        let status = AudioUnitRender(unit, ioActionFlags, inTimeStamp, inBusNumber, inNumberFrames, &abl)
+        if status == noErr {
+            qoro_push_capture_pcm(handle, captureScratch, frames)
         }
+        return status
     }
 
     fileprivate func handleOutput(
@@ -272,15 +321,19 @@ final class CoreAudioController {
         ioData: UnsafeMutablePointer<AudioBufferList>?
     ) -> OSStatus {
         guard let ioData else { return noErr }
-        let frames = Int(inNumberFrames)
         let abl = UnsafeMutableAudioBufferListPointer(ioData)
-        guard let first = abl.first, let ptr = first.mData?.assumingMemoryBound(to: Int16.self) else {
+        guard let first = abl.first, let rawData = first.mData else {
             return noErr
         }
+        let maxBufferFrames = Int(first.mDataByteSize) / MemoryLayout<Int16>.size
+        let frames = min(Int(inNumberFrames), maxBufferFrames)
+        guard frames > 0 else { return noErr }
+
+        let ptr = rawData.assumingMemoryBound(to: Int16.self)
         let handle = engineHandle
-        if handle != 0 && frames > 0 {
+        if handle != 0 {
             qoro_pull_playback_pcm(handle, ptr, frames)
-        } else if frames > 0 {
+        } else {
             ptr.initialize(repeating: 0, count: frames)
         }
         return noErr

@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -23,7 +24,7 @@ import kotlin.math.abs
  * Calm translucent warm-dusk draggable gaming overlay pill wired to PTT / Mute.
  */
 class FloatingPttService : Service() {
-    private lateinit var windowManager: WindowManager
+    private var windowManager: WindowManager? = null
     private var pillView: TextView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
@@ -33,12 +34,17 @@ class FloatingPttService : Service() {
             stopSelf()
             return
         }
-        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (windowManager == null) {
+            stopSelf()
+            return
+        }
         attachOverlayPill()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachOverlayPill() {
+        val wm = windowManager ?: return
         val density = resources.displayMetrics.density
         val padH = (16 * density).toInt()
         val padV = (10 * density).toInt()
@@ -96,7 +102,7 @@ class FloatingPttService : Service() {
                         dragging = true
                         params.x = initialX + dx
                         params.y = initialY + dy
-                        windowManager.updateViewLayout(pill, params)
+                        runCatching { wm.updateViewLayout(pill, params) }
                     }
                     true
                 }
@@ -110,7 +116,7 @@ class FloatingPttService : Service() {
                         } else {
                             (screenWidth - pill.width - margin).coerceAtLeast(margin)
                         }
-                        windowManager.updateViewLayout(pill, params)
+                        runCatching { wm.updateViewLayout(pill, params) }
                     }
                     if (isPtt) {
                         QoroSessionHolder.setPttActive(false)
@@ -126,9 +132,17 @@ class FloatingPttService : Service() {
             }
         }
 
-        layoutParams = params
-        pillView = pill
-        windowManager.addView(pill, params)
+        val added = runCatching {
+            wm.addView(pill, params)
+            layoutParams = params
+            pillView = pill
+        }.onFailure { err ->
+            Log.e(TAG, "Failed to attach floating PTT overlay", err)
+            stopSelf()
+        }.isSuccess
+        if (!added) {
+            pillView = null
+        }
     }
 
     private fun applyPillStyle(pill: TextView, pressed: Boolean, density: Float) {
@@ -154,11 +168,9 @@ class FloatingPttService : Service() {
     }
 
     override fun onDestroy() {
-        pillView?.let {
-            try {
-                windowManager.removeView(it)
-            } catch (_: Throwable) {
-            }
+        val wm = windowManager
+        pillView?.let { view ->
+            runCatching { wm?.removeView(view) }
         }
         pillView = null
         super.onDestroy()
@@ -167,14 +179,22 @@ class FloatingPttService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val TAG = "QoroFloatingPtt"
+
         fun start(context: Context) {
-            if (Settings.canDrawOverlays(context)) {
-                context.startService(Intent(context, FloatingPttService::class.java))
+            runCatching {
+                if (Settings.canDrawOverlays(context)) {
+                    context.startService(Intent(context, FloatingPttService::class.java))
+                }
+            }.onFailure { err ->
+                Log.w(TAG, "Unable to start FloatingPttService", err)
             }
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, FloatingPttService::class.java))
+            runCatching {
+                context.stopService(Intent(context, FloatingPttService::class.java))
+            }
         }
     }
 }

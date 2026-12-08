@@ -58,8 +58,8 @@ impl EngineAudioBridge {
                 let play_rb = HeapRb::<i16>::new(PLAYBACK_RING_CAPACITY);
                 let (play_prod, play_cons) = play_rb.split();
 
-                *slot.capture_prod.lock().expect("slot lock") = Some(cap_prod);
-                *slot.playback_cons.lock().expect("slot lock") = Some(play_cons);
+                *slot.capture_prod.lock().unwrap_or_else(|e| e.into_inner()) = Some(cap_prod);
+                *slot.playback_cons.lock().unwrap_or_else(|e| e.into_inner()) = Some(play_cons);
 
                 let epoch = NEXT_EPOCH.fetch_add(1, Ordering::Relaxed);
                 slot.epoch.store(epoch, Ordering::Release);

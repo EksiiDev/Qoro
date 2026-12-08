@@ -4,20 +4,14 @@ import SwiftUI
 
 @MainActor
 final class QoroViewModel: ObservableObject {
-    @Published var serverAddr: String {
-        didSet { UserDefaults.standard.set(serverAddr, forKey: "qoro.host") }
-    }
-    @Published var serverSecret: String {
-        didSet { QoroKeychain.saveSecret(serverSecret) }
-    }
-    @Published var displayName: String {
-        didSet { UserDefaults.standard.set(displayName, forKey: "qoro.name") }
-    }
+    @Published var serverAddr: String = ""
+    @Published var serverSecret: String = ""
+    @Published var displayName: String = "Oyuncu"
     @Published var roomCodeInput: String = ""
     @Published var pinInput: String = ""
 
     @Published var connectionState: ConnectionState = .disconnected
-    @Published var statusMessage: String = "Hazir"
+    @Published var statusMessage: String = "Hazır"
     @Published var transportMode: TransportMode = .disconnected
     @Published var roomSnapshot: RoomSnapshot?
     @Published var stats = EngineStats(rttMs: 0, jitterMs: 0, txKbps: 0, rxKbps: 0, transport: .disconnected)
@@ -34,6 +28,8 @@ final class QoroViewModel: ObservableObject {
     private var engine: QoroEngine?
     private let advisor = AudioProfileAdvisor()
     private let audioController = CoreAudioController()
+    private var audioStarted: Bool = false
+    private var lastAppliedDeviceKey: String?
     private var activeServerHost: String = ""
     private var activeServerSecret: String = ""
     private var activePin: String?
@@ -74,7 +70,7 @@ final class QoroViewModel: ObservableObject {
             pinInput = info.pin ?? ""
             lastError = nil
         } catch {
-            lastError = "Davet linki gecersiz: \(error.localizedDescription)"
+            lastError = "Davet linki geçersiz: \(error.localizedDescription)"
         }
     }
 
@@ -109,19 +105,23 @@ final class QoroViewModel: ObservableObject {
         let code = roomCodeInput.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
 
         guard !host.isEmpty, !secret.isEmpty else {
-            lastError = "Sunucu adresi ve erisim anahtari gerekli"
+            lastError = "Sunucu adresi ve erişim anahtarı gerekli"
             return
         }
         if !create && code.isEmpty {
-            lastError = "Katilmak icin oda kodu girin"
+            lastError = "Katılmak için oda kodu girin"
             return
         }
+
+        UserDefaults.standard.set(host, forKey: "qoro.host")
+        UserDefaults.standard.set(name, forKey: "qoro.name")
+        QoroKeychain.saveSecret(secret)
 
         AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
             DispatchQueue.main.async {
                 guard let self else { return }
                 guard granted else {
-                    self.lastError = "Mikrofon izni verilmedi"
+                    self.lastError = "Mikrofon izni verilmedi. Ayarlardan Qoro için mikrofon iznini açın."
                     return
                 }
                 self.startEngineAndConnect(
@@ -156,10 +156,11 @@ final class QoroViewModel: ObservableObject {
             hardware = inspection
             activeProfile = chosenProfile
             settings = synced
+            connectionState = .connecting
+            statusMessage = "Sunucuya bağlanılıyor..."
             lastError = nil
 
             eng.updateSettings(settings: synced)
-            try audioController.start(engineHandle: eng.audioHandle(), profile: chosenProfile)
 
             if create {
                 try eng.createRoom(
@@ -179,20 +180,60 @@ final class QoroViewModel: ObservableObject {
                 )
             }
         } catch {
+            stopAudioCleanly()
+            connectionState = .disconnected
+            transportMode = .disconnected
+            roomSnapshot = nil
             lastError = error.localizedDescription
         }
     }
 
-    func leaveRoom() {
+    func cancelConnect() {
+        leaveRoom(status: "Bağlantı iptal edildi")
+    }
+
+    func leaveRoom(status: String = "Odadan çıkıldı") {
         engine?.leaveRoom()
-        audioController.stop()
+        stopAudioCleanly()
         connectionState = .disconnected
         transportMode = .disconnected
-        statusMessage = "Odadan cikildi"
+        statusMessage = status
         roomSnapshot = nil
         selfMuted = false
         pttPressed = false
         speaking = false
+    }
+
+    fileprivate func handleConnectionStateChanged(_ state: ConnectionState, message: String) {
+        connectionState = state
+        statusMessage = message
+        switch state {
+        case .connected:
+            startAudioIfNeeded()
+        case .disconnected:
+            stopAudioCleanly()
+            roomSnapshot = nil
+        case .connecting, .reconnecting:
+            break
+        }
+    }
+
+    private func startAudioIfNeeded() {
+        guard !audioStarted, let eng = engine else { return }
+        let inspection = hardware ?? advisor.inspectHardware()
+        do {
+            try audioController.start(engineHandle: eng.audioHandle(), profile: activeProfile)
+            audioStarted = true
+            lastAppliedDeviceKey = inspection.deviceKey
+        } catch {
+            lastError = "Ses akışı başlatılamadı: \(error.localizedDescription)"
+        }
+    }
+
+    private func stopAudioCleanly() {
+        audioStarted = false
+        lastAppliedDeviceKey = nil
+        audioController.stop()
     }
 
     func switchProfile(_ profile: AudioProfile) {
@@ -205,14 +246,20 @@ final class QoroViewModel: ObservableObject {
 
         if let eng = engine {
             eng.updateSettings(settings: synced)
-            try? audioController.start(engineHandle: eng.audioHandle(), profile: profile)
+            if audioStarted {
+                do {
+                    try audioController.start(engineHandle: eng.audioHandle(), profile: profile)
+                    lastAppliedDeviceKey = inspection.deviceKey
+                } catch {
+                    lastError = "Ses profili uygulanamadı: \(error.localizedDescription)"
+                }
+            }
         }
     }
 
     func updateAudioSettings(_ updated: AudioSettings) {
-        let synced = applyProfileFlags(updated, profile: activeProfile)
-        settings = synced
-        engine?.updateSettings(settings: synced)
+        settings = updated
+        engine?.updateSettings(settings: updated)
     }
 
     func toggleSelfMute() {
@@ -242,13 +289,19 @@ final class QoroViewModel: ObservableObject {
     private func handleHardwareRouteChanged() {
         let inspection = advisor.inspectHardware()
         hardware = inspection
-        guard connectionState != .disconnected, let eng = engine else { return }
+        guard audioStarted, let eng = engine else { return }
+        guard inspection.deviceKey != lastAppliedDeviceKey else { return }
         let preferred = advisor.resolveInitialProfile(inspection: inspection)
         let synced = applyProfileFlags(settings, profile: preferred)
         activeProfile = preferred
         settings = synced
         eng.updateSettings(settings: synced)
-        try? audioController.start(engineHandle: eng.audioHandle(), profile: preferred)
+        do {
+            try audioController.start(engineHandle: eng.audioHandle(), profile: preferred)
+            lastAppliedDeviceKey = inspection.deviceKey
+        } catch {
+            lastError = "Ses rotası güncellenemedi: \(error.localizedDescription)"
+        }
     }
 
     private func applyProfileFlags(_ base: AudioSettings, profile: AudioProfile) -> AudioSettings {
@@ -276,39 +329,39 @@ private final class EngineCallbackProxy: EngineEventCallback, @unchecked Sendabl
     }
 
     func onConnectionState(state: ConnectionState, message: String) {
-        DispatchQueue.main.async { [weak viewModel] in
-            viewModel?.connectionState = state
-            viewModel?.statusMessage = message
+        Task { @MainActor [weak viewModel] in
+            viewModel?.handleConnectionStateChanged(state, message: message)
         }
     }
 
     func onRoomUpdated(snapshot: RoomSnapshot) {
-        DispatchQueue.main.async { [weak viewModel] in
+        Task { @MainActor [weak viewModel] in
             viewModel?.roomSnapshot = snapshot
         }
     }
 
     func onTransportChanged(mode: TransportMode) {
-        DispatchQueue.main.async { [weak viewModel] in
+        Task { @MainActor [weak viewModel] in
             viewModel?.transportMode = mode
         }
     }
 
     func onAudioMeter(rmsDb: Float, speaking: Bool) {
-        DispatchQueue.main.async { [weak viewModel] in
-            viewModel?.rmsDb = rmsDb
+        let safeRms = rmsDb.isFinite ? rmsDb : -96
+        Task { @MainActor [weak viewModel] in
+            viewModel?.rmsDb = safeRms
             viewModel?.speaking = speaking
         }
     }
 
     func onStats(stats: EngineStats) {
-        DispatchQueue.main.async { [weak viewModel] in
+        Task { @MainActor [weak viewModel] in
             viewModel?.stats = stats
         }
     }
 
     func onError(message: String) {
-        DispatchQueue.main.async { [weak viewModel] in
+        Task { @MainActor [weak viewModel] in
             viewModel?.lastError = message
         }
     }
